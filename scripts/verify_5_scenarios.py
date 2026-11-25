@@ -39,10 +39,12 @@ def run_scenarios():
     s2_prompt = "Find the best candidates for the Backend Developer position."
     chat2 = requests.post(f"{BACKEND_URL}/api/v1/assistant/chat", headers=headers, json={"message": s2_prompt}).json()
     print("Agent Used:", chat2.get("agent_used"))
-    print("Reply:", chat2.get("reply")[:150], "...")
+    print("Response Type:", chat2.get("response_type"))
+    print("Structured Candidates:", len(chat2.get("structured_data", {}).get("candidates", [])))
     assert chat2.get("agent_used") == "Resume Screening Agent", "Incorrect agent routed"
-    assert "Score" in chat2.get("reply") or "Match" in chat2.get("reply"), "Ranking not in response"
-    print("✓ Scenario 2 Verified: Candidates scored and ranked based on qualifications.")
+    assert chat2.get("response_type") == "candidates", "Response type is not candidates"
+    assert len(chat2.get("structured_data", {}).get("candidates", [])) > 0, "No structured candidates returned"
+    print("✓ Scenario 2 Verified: Candidates scored and returned as structured cards.")
 
     # SCENARIO 3: Candidate Management
     print("\n--- SCENARIO 3: Show Shortlisted Candidates ---")

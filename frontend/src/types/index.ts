@@ -112,16 +112,24 @@ export interface Interview {
   created_at: string;
 }
 
+export type ResponseType = 'text' | 'jobs' | 'candidates' | 'interviews' | 'approval';
+
 export interface ChatMessage {
   id?: string;
   role: 'user' | 'assistant' | 'system';
   content: string;
+  message?: string;
+  response_type?: ResponseType;
   agent_name?: string;
+  structured_data?: Record<string, any>;
+  approval_required?: boolean;
+  approval_id?: string;
   action_required?: {
     approval_id: string;
     title: string;
     description: string;
     status: string;
   };
+  metadata?: Record<string, any>;
   created_at?: string;
 }

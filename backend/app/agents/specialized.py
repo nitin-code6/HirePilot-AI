@@ -18,6 +18,7 @@ class SpecializedAgents:
         """
         Dynamically extracts job title, experience years, and skills from user prompt
         or handles listing, closing, and updating jobs via MCP tools.
+        Returns structured data for rich UI job cards.
         """
         msg = user_message
         msg_lower = msg.lower()
@@ -63,15 +64,23 @@ class SpecializedAgents:
             })
 
             job_id = res.get("job_id")
+            created_job_data = {
+                "id": job_id,
+                "title": title,
+                "department": "Engineering",
+                "location": "Remote",
+                "min_experience_years": exp_years,
+                "requirements": skills_normalized,
+                "status": "draft",
+                "salary_range": "Competitive",
+                "applications_count": 0
+            }
+
             return {
-                "reply": f"Requisition created successfully via MCP Job Tool:\n\n"
-                         f"- **Title**: {title}\n"
-                         f"- **Department**: Engineering\n"
-                         f"- **Experience Required**: {exp_years}+ years\n"
-                         f"- **Skills Required**: {', '.join(skills_normalized)}\n"
-                         f"- **Requisition ID**: `{job_id}`\n"
-                         f"- **Status**: `Draft` (Pending Publication Approval)\n\n"
-                         f"Would you like me to request HR approval to publish this job opening?",
+                "reply": f"Requisition prepared for **{title}**.\n\n"
+                         f"Please review the requisition card below and approve publication.",
+                "response_type": "jobs",
+                "structured_data": {"jobs": [created_job_data]},
                 "requires_approval": True,
                 "approval_payload": {
                     "action_type": "publish_job",
@@ -83,10 +92,15 @@ class SpecializedAgents:
         else:
             jobs = mcp_client.call_tool_sync("list_jobs")
             if not jobs or not isinstance(jobs, list):
-                return {"reply": "No active job openings found in database.", "requires_approval": False}
-            lines = [f"- **{j['title']}** ({j.get('department', 'Engineering')}) — `{j['status']}` [ID: `{j['id'][:8]}`]" for j in jobs[:6]]
+                return {
+                    "reply": "No active job openings found in database.",
+                    "response_type": "text",
+                    "requires_approval": False
+                }
             return {
-                "reply": "Here are the current job openings:\n\n" + "\n".join(lines),
+                "reply": f"Found **{len(jobs)}** job opening(s) in your recruitment pipeline:",
+                "response_type": "jobs",
+                "structured_data": {"jobs": jobs[:6]},
                 "requires_approval": False
             }
 
@@ -96,10 +110,9 @@ class SpecializedAgents:
         """
         Retrieves matching candidates for a requested position,
         evaluates qualifications, ranks applicants by match score,
-        and provides links/reports.
+        and provides structured candidate cards.
         """
         with SessionLocal() as db:
-            # Find relevant job or use most recently active backend/engineering job
             jobs = db.query(Job).all()
             target_job = None
             for j in jobs:
@@ -110,17 +123,22 @@ class SpecializedAgents:
                 target_job = jobs[0]
 
             if not target_job:
-                return {"reply": "No job requisition found to evaluate candidates against.", "requires_approval": False}
+                return {
+                    "reply": "No job requisition found to evaluate candidates against.",
+                    "response_type": "text",
+                    "requires_approval": False
+                }
 
-            # Retrieve candidate applications or candidate talent pool
             candidates = db.query(Candidate).all()
             if not candidates:
-                return {"reply": f"No candidate resumes found for **{target_job.title}**.", "requires_approval": False}
+                return {
+                    "reply": f"No candidate resumes found for **{target_job.title}**.",
+                    "response_type": "text",
+                    "requires_approval": False
+                }
 
-            # Perform scoring / rank candidates against target job
             ranked = []
             for cand in candidates:
-                # Calculate match score based on candidate skills vs job requirements
                 job_reqs = [r.lower() for r in (target_job.requirements or [])]
                 cand_skills = [s.lower() for s in (cand.skills or [])]
                 matches = [r for r in job_reqs if any(r in cs or cs in r for cs in cand_skills)]
@@ -129,33 +147,22 @@ class SpecializedAgents:
                 score = round((len(matches) / max(len(job_reqs), 1)) * 80.0 + (min(cand.experience_years / max(target_job.min_experience_years, 1), 1.0)) * 20.0, 1)
                 ranked.append({
                     "id": cand.id,
-                    "name": cand.full_name,
+                    "full_name": cand.full_name,
+                    "email": cand.email,
                     "title": cand.current_title or "Engineer",
-                    "score": score,
-                    "matches": matches,
-                    "missing": missing,
-                    "exp": cand.experience_years
+                    "applied_job": target_job.title,
+                    "skills": cand.skills or [],
+                    "experience_years": cand.experience_years or 0.0,
+                    "match_score": score,
+                    "stage": "screened"
                 })
 
-            ranked.sort(key=lambda x: x["score"], reverse=True)
+            ranked.sort(key=lambda x: x["match_score"], reverse=True)
 
-            reply_lines = [
-                f"### Ranked Candidates for **{target_job.title}**\n",
-                f"Evaluated {len(ranked)} candidate profiles against core criteria ({', '.join(target_job.requirements or [])}):\n"
-            ]
-
-            for idx, r in enumerate(ranked[:4], start=1):
-                match_str = ", ".join([m.title() for m in r["matches"]]) or "General fit"
-                reply_lines.append(
-                    f"{idx}. **{r['name']}** — Match Score: **{r['score']}%**\n"
-                    f"   - Title: {r['title']} ({r['exp']} yrs exp)\n"
-                    f"   - Verified Skills: `{match_str}`\n"
-                    f"   - Candidate ID: `{r['id'][:8]}`\n"
-                )
-
-            reply_lines.append("You can inspect detailed screening reports or invite top candidates in the **Resume Screening** tab.")
             return {
-                "reply": "\n".join(reply_lines),
+                "reply": f"Screened and ranked candidate qualifications for **{target_job.title}**:",
+                "response_type": "candidates",
+                "structured_data": {"candidates": ranked[:4], "job_title": target_job.title},
                 "requires_approval": False
             }
 
@@ -165,36 +172,29 @@ class SpecializedAgents:
         """
         Retrieves shortlisted or all candidates from database via MCP client.
         """
-        msg_lower = user_message.lower()
-        with SessionLocal() as db:
-            if "shortlist" in msg_lower:
-                apps = db.query(Application).filter(Application.stage.in_([ApplicationStage.SHORTLISTED, ApplicationStage.INTERVIEW_SCHEDULED])).all()
-                if not apps:
-                    # Fallback to candidates with score > 75
-                    cands = db.query(Candidate).limit(5).all()
-                else:
-                    cands = [a.candidate for a in apps if a.candidate]
-                
-                heading = "### Shortlisted Candidates in Talent Pipeline"
-            else:
-                cands = db.query(Candidate).all()
-                heading = "### Talent Pool Directory"
-
-            if not cands:
-                return {"reply": "No candidate records found in database.", "requires_approval": False}
-
-            lines = [heading + "\n"]
-            for c in cands[:5]:
-                skills_str = ", ".join(c.skills[:4]) if c.skills else "General"
-                lines.append(
-                    f"- **{c.full_name}** | {c.current_title or 'Engineer'} ({c.experience_years} yrs exp)\n"
-                    f"  Email: `{c.email}` | Skills: `{skills_str}` | ID: `{c.id[:8]}`"
-                )
-
+        cands = mcp_client.call_tool_sync("list_candidates")
+        if not cands or not isinstance(cands, list):
             return {
-                "reply": "\n".join(lines),
+                "reply": "No candidate profiles found in database.",
+                "response_type": "text",
                 "requires_approval": False
             }
+
+        msg_lower = user_message.lower()
+        if "shortlist" in msg_lower:
+            filtered = [c for c in cands if c.get("stage") in ["shortlisted", "interview_scheduled"] or c.get("match_score", 0) >= 80]
+            display_cands = filtered if filtered else cands[:4]
+            title_text = "Shortlisted candidates in your active talent pipeline:"
+        else:
+            display_cands = cands[:5]
+            title_text = "Candidate profiles retrieved from talent pool:"
+
+        return {
+            "reply": title_text,
+            "response_type": "candidates",
+            "structured_data": {"candidates": display_cands},
+            "requires_approval": False
+        }
 
     # --- SCENARIO 4: INTERVIEW AGENT ---
     @staticmethod
@@ -208,14 +208,22 @@ class SpecializedAgents:
             cands = db.query(Candidate).limit(3).all()
             cand_names = [c.full_name for c in cands] if cands else ["Alex Chen", "Maya Patel"]
 
-        slot_lines = [f"- **{s['display']}**" for s in slots]
+        interview_proposals = [
+            {
+                "id": "slot_1",
+                "title": f"Technical Round with {cand_names[0]}",
+                "candidate_name": cand_names[0],
+                "scheduled_start": slots[0]["start"],
+                "meeting_link": "https://meet.google.com/hpr-slot-1",
+                "status": "pending_approval",
+                "slot_display": slots[0]["display"]
+            }
+        ]
 
         return {
-            "reply": f"### Interview Scheduling Proposals\n\n"
-                     f"I have reviewed the top candidates (**{', '.join(cand_names)}**) and identified open interviewer availability:\n\n"
-                     + "\n".join(slot_lines) + "\n\n"
-                     f"I have prepared an interview invitation for **{cand_names[0]}** for **{slots[0]['display']}** (Google Meet).\n\n"
-                     f"HR approval is required before this interview event is finalized.",
+            "reply": f"Found open interviewer slots for **{cand_names[0]}**. Interview schedule proposed below:",
+            "response_type": "interviews",
+            "structured_data": {"interviews": interview_proposals},
             "requires_approval": True,
             "approval_payload": {
                 "action_type": "schedule_interview",
@@ -251,13 +259,18 @@ class SpecializedAgents:
             "template_type": "interview_invite"
         })
 
+        email_payload = {
+            "recipient_email": draft["recipient_email"],
+            "candidate_name": name,
+            "subject": draft["subject"],
+            "body": draft["body"],
+            "status": "pending_review"
+        }
+
         return {
-            "reply": f"### Candidate Interview Invitation Draft\n\n"
-                     f"I have drafted the personalized interview invitation for **{name}**:\n\n"
-                     f"> **To**: `{draft['recipient_email']}`\n"
-                     f"> **Subject**: {draft['subject']}\n\n"
-                     f"```text\n{draft['body']}\n```\n\n"
-                     f"This email is staged in the **Approvals** queue. Upon HR approval, it will be dispatched via the configured email provider.",
+            "reply": f"Drafted personalized interview invitation for **{name}**. Review details and approve sending below:",
+            "response_type": "approval",
+            "structured_data": {"email_draft": email_payload},
             "requires_approval": True,
             "approval_payload": {
                 "action_type": "send_email",
@@ -275,11 +288,13 @@ class SpecializedAgents:
         """
         stats = mcp_client.call_tool_sync("get_hiring_statistics")
         return {
-            "reply": f"### Real-time Recruitment Performance Metrics\n\n"
+            "reply": f"### Recruitment Analytics Summary\n\n"
                      f"- **Active Job Openings**: {stats.get('active_jobs', 0)}\n"
                      f"- **Total Talent Pool**: {stats.get('total_candidates', 0)} candidates\n"
                      f"- **Shortlisted Applicants**: {stats.get('shortlisted_candidates', 0)}\n"
                      f"- **Interviews Scheduled**: {stats.get('interviews_scheduled', 0)}\n\n"
-                     f"You can view complete monthly conversion charts and velocity in the **Analytics** tab.",
+                     f"Visit the **Analytics** tab for interactive funnel graphs.",
+            "response_type": "text",
+            "structured_data": {"statistics": stats},
             "requires_approval": False
         }

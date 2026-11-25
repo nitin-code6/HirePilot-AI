@@ -39,6 +39,7 @@ def chat_with_assistant(
     agent_result = SupervisorOrchestrator.execute(req.message)
 
     action_required = None
+    approval_id = None
     if agent_result.get("requires_approval") and agent_result.get("approval_payload"):
         ap = agent_result["approval_payload"]
         approval = ApprovalRequest(
@@ -52,6 +53,7 @@ def chat_with_assistant(
         db.add(approval)
         db.commit()
         db.refresh(approval)
+        approval_id = approval.id
         action_required = {
             "approval_id": approval.id,
             "title": approval.title,
@@ -65,16 +67,32 @@ def chat_with_assistant(
         role="assistant",
         content=agent_result["reply"],
         agent_name=agent_result["agent_used"],
-        metadata_json=action_required
+        metadata_json={
+            "response_type": agent_result.get("response_type", "text"),
+            "structured_data": agent_result.get("structured_data"),
+            "action_required": action_required,
+            "approval_id": approval_id
+        }
     )
     db.add(assistant_msg)
     db.commit()
 
     return ChatResponse(
         session_id=session_id,
+        message=agent_result["reply"],
         reply=agent_result["reply"],
+        response_type=agent_result.get("response_type", "text"),
+        agent_name=agent_result["agent_used"],
         agent_used=agent_result["agent_used"],
-        action_required=action_required
+        structured_data=agent_result.get("structured_data"),
+        execution_status="completed",
+        approval_required=bool(action_required),
+        approval_id=approval_id,
+        action_required=action_required,
+        metadata={
+            "supervisor": "LangGraph Orchestrator v1",
+            "mcp_enabled": True
+        }
     )
 
 @router.get("/conversations")

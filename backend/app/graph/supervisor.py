@@ -44,6 +44,8 @@ class SupervisorOrchestrator:
         return {
             "agent_used": agent_name,
             "reply": result["reply"],
+            "response_type": result.get("response_type", "text"),
+            "structured_data": result.get("structured_data"),
             "requires_approval": result.get("requires_approval", False),
             "approval_payload": result.get("approval_payload")
         }

@@ -238,7 +238,15 @@ class ChatRequest(BaseModel):
 
 class ChatResponse(BaseModel):
     session_id: str
-    reply: str
-    agent_used: Optional[str] = None
-    action_required: Optional[Dict[str, Any]] = None
+    message: str
+    reply: str  # Kept for backward compatibility
+    response_type: str = "text"  # 'text' | 'jobs' | 'candidates' | 'interviews' | 'approval'
+    agent_name: Optional[str] = None
+    agent_used: Optional[str] = None  # Kept for backward compatibility
+    structured_data: Optional[Dict[str, Any]] = None
+    execution_status: str = "completed"
+    approval_required: bool = False
+    approval_id: Optional[str] = None
+    action_required: Optional[Dict[str, Any]] = None  # Kept for backward compatibility
     metadata: Optional[Dict[str, Any]] = None
+    error: Optional[str] = None

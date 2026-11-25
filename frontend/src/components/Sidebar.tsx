@@ -22,8 +22,7 @@ export const Sidebar: React.FC = () => {
     { name: 'AI Assistant', path: '/assistant', icon: Bot, badge: 'Copilot' },
     { name: 'Jobs', path: '/jobs', icon: Briefcase },
     { name: 'Candidates', path: '/candidates', icon: Users },
-    { name: 'Resume Screening', path: '/screening', icon: FileCheck2 },
-    { name: 'Interview Calendar', path: '/calendar', icon: Calendar },
+    { name: 'Interviews', path: '/calendar', icon: Calendar },
     { name: 'Approvals', path: '/approvals', icon: CheckSquare },
     { name: 'Analytics', path: '/analytics', icon: BarChart3 },
   ];
