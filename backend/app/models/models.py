@@ -169,13 +169,18 @@ class ApprovalRequest(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     action_type = Column(SQLEnum(ApprovalActionType), nullable=False)
     status = Column(SQLEnum(ApprovalStatus), default=ApprovalStatus.PENDING, index=True)
+    execution_status = Column(String(50), default="pending")  # pending, completed, failed, rejected
+    idempotency_key = Column(String(120), index=True, nullable=True)  # Prevents duplicate requests
     requester_id = Column(String(36), ForeignKey("users.id"), nullable=True)
     reviewer_id = Column(String(36), ForeignKey("users.id"), nullable=True)
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=False)
     payload = Column(JSON, default=dict) # Details needed to execute action on approval
-    result_log = Column(JSON, nullable=True) # Execution outcome details
+    result_log = Column(JSON, nullable=True) # Structured execution outcome
+    human_result = Column(String(500), nullable=True) # Human-readable outcome
     rejection_reason = Column(Text, nullable=True)
+    reviewed_at = Column(DateTime, nullable=True)
+    executed_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     

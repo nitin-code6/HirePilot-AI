@@ -210,21 +210,30 @@ class ApprovalCreate(BaseModel):
     title: str
     description: str
     payload: Dict[str, Any]
+    idempotency_key: Optional[str] = None
 
 class ApprovalReviewRequest(BaseModel):
     reason: Optional[str] = None
+    edited_payload: Optional[Dict[str, Any]] = None
 
 class ApprovalResponse(BaseModel):
     id: str
     action_type: ApprovalActionType
     status: ApprovalStatus
+    execution_status: Optional[str] = "pending"
+    idempotency_key: Optional[str] = None
     requester_id: Optional[str] = None
     reviewer_id: Optional[str] = None
+    requested_by: Optional[str] = None
+    reviewed_by: Optional[str] = None
     title: str
     description: str
     payload: Dict[str, Any]
     result_log: Optional[Dict[str, Any]] = None
+    human_result: Optional[str] = None
     rejection_reason: Optional[str] = None
+    reviewed_at: Optional[datetime] = None
+    executed_at: Optional[datetime] = None
     created_at: datetime
     updated_at: datetime
 

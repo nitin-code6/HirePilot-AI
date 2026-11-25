@@ -95,9 +95,41 @@ export const LoginPage: React.FC = () => {
           </form>
 
           <div className="mt-6 pt-6 border-t border-slate-800 text-center">
-            <p className="text-xs text-slate-500">
-              Default demo credentials: <span className="text-slate-300 font-mono">admin@hirepilot.ai</span> / <span className="text-slate-300 font-mono">admin123</span>
+            <p className="text-xs text-slate-400 mb-2 font-medium">
+              Demo Credentials (Click to auto-fill):
             </p>
+            <div className="flex flex-wrap gap-2 justify-center">
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('admin@hirepilot.ai');
+                  setPassword('admin123');
+                }}
+                className="px-2.5 py-1 text-xs font-medium rounded-md bg-indigo-950/60 text-indigo-300 border border-indigo-800/60 hover:bg-indigo-900/60 hover:border-indigo-600 transition-colors"
+              >
+                Admin (admin123)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('hr@hirepilot.ai');
+                  setPassword('hr123');
+                }}
+                className="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700/80 transition-colors"
+              >
+                HR Manager (hr123)
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('recruiter@hirepilot.ai');
+                  setPassword('recruiter123');
+                }}
+                className="px-2.5 py-1 text-xs font-medium rounded-md bg-slate-800/80 text-slate-300 border border-slate-700 hover:bg-slate-700/80 transition-colors"
+              >
+                Recruiter (recruiter123)
+              </button>
+            </div>
           </div>
         </div>
       </div>
