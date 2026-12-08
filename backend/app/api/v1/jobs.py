@@ -194,3 +194,48 @@ def set_rounds(
     resp = JobResponse.model_validate(job)
     resp.applications_count = db.query(Application).filter(Application.job_id == job.id).count()
     return resp
+
+
+@router.post("/{job_id}/publish-request")
+def publish_request(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.RECRUITER]))
+):
+    """Ask the Advertiser to get this job ready to publish (it files the approval)."""
+    from app.agents.team.advertiser import pending_publish, request_publish
+
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if job.status == JobStatus.PUBLISHED:
+        raise HTTPException(status_code=400, detail="This job is already live.")
+    run_id = request_publish(db, job_id)
+    approval = pending_publish(db, job_id)
+    return {"run_id": run_id, "approval_id": approval.id if approval else None}
+
+
+@router.get("/{job_id}/advertising")
+def advertising(job_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
+    """Where the job is advertised, share links, and any publish request waiting for a decision."""
+    from app.agents.team.advertiser import pending_publish
+    from app.services.company import get_company
+    from app.services.job_boards import CHANNELS, DEFAULT_CHANNELS, job_url, share_links
+
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    approval = pending_publish(db, job_id)
+    live = job.status == JobStatus.PUBLISHED
+    return {
+        "channels": [{"key": c.key, "label": c.label, "kind": c.kind, "description": c.description,
+                      "default": c.key in DEFAULT_CHANNELS} for c in CHANNELS.values()],
+        "postings": [{"channel": p.channel, "label": CHANNELS[p.channel].label if p.channel in CHANNELS else p.channel,
+                      "status": p.status, "url": p.external_url, "error": p.error, "posted_at": p.posted_at}
+                     for p in job.postings],
+        "public_url": job_url(job) if live else None,
+        "share": share_links(job, get_company(db).name) if live else None,
+        "pending_approval": {"id": approval.id, "title": approval.title, "description": approval.description,
+                             "args": (approval.payload or {}).get("tool_args", {}), "run_id": approval.agent_run_id}
+        if approval else None,
+    }

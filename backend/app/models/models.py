@@ -84,6 +84,24 @@ class Job(Base):
     company = relationship("Company", back_populates="jobs")
     applications = relationship("Application", back_populates="job", cascade="all, delete-orphan")
     rounds = relationship("JobRound", back_populates="job", cascade="all, delete-orphan", order_by="JobRound.order")
+    postings = relationship("JobPosting", back_populates="job", cascade="all, delete-orphan")
+
+
+class JobPosting(Base):
+    """Where a job is advertised (one row per job board), and whether that worked."""
+    __tablename__ = "job_postings"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    job_id = Column(String(36), ForeignKey("jobs.id"), nullable=False, index=True)
+    channel = Column(String(40), nullable=False)          # linkedin_jobs | indeed | naukri ...
+    status = Column(String(20), default="pending")        # live | failed | pending | closed
+    external_id = Column(String(120), nullable=True)
+    external_url = Column(String(500), nullable=True)
+    error = Column(Text, nullable=True)
+    posted_at = Column(DateTime, nullable=True)
+    closed_at = Column(DateTime, nullable=True)
+
+    job = relationship("Job", back_populates="postings")
 
 
 class JobRound(Base):
@@ -151,6 +169,10 @@ class Application(Base):
     candidate_id = Column(String(36), ForeignKey("candidates.id"), nullable=False)
     stage = Column(SQLEnum(ApplicationStage), default=ApplicationStage.APPLIED, index=True)
     match_score = Column(Float, nullable=True)
+    source = Column(String(40), default="manual")      # careers | linkedin | indeed | naukri | referral | manual ...
+    consent_at = Column(DateTime, nullable=True)       # when the candidate agreed to data processing
+    cover_note = Column(Text, nullable=True)           # optional note to the hiring team
+    seen_at = Column(DateTime, nullable=True)          # first time a recruiter opened it ("New" badge until then)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
@@ -243,7 +265,11 @@ class EmailLog(Base):
     recipient_email = Column(String(255), nullable=False)
     subject = Column(String(255), nullable=False)
     body = Column(Text, nullable=False)
-    status = Column(String(50), default="sent") # sent / failed / mock
+    status = Column(String(50), default="sent") # sent / failed / mock_sent (no SMTP configured)
+    kind = Column(String(50), nullable=True)            # application_received, interview_invite, outcome ...
+    html_body = Column(Text, nullable=True)
+    error = Column(Text, nullable=True)
+    related_id = Column(String(36), nullable=True, index=True)  # application / interview it is about
     sent_at = Column(DateTime, default=datetime.utcnow)
 
 class ConversationSession(Base):

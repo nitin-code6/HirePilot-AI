@@ -6,7 +6,7 @@ from app.models.models import (
     Base, Company, User, Job, Candidate, Resume, Application,
     ScreeningReport, Interview, InterviewFeedback, ApprovalRequest,
     EmailLog, ConversationSession, ConversationMessage, AuditLog,
-    AgentRun, AgentStep, AgentMemory, JobRound,
+    AgentRun, AgentStep, AgentMemory, JobRound, JobPosting,
 )
 
 __all__ = [
@@ -37,4 +37,5 @@ __all__ = [
     "AgentStep",
     "AgentMemory",
     "JobRound",
+    "JobPosting",
 ]
