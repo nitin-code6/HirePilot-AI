@@ -82,7 +82,9 @@ export interface ScreeningReport {
 }
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'failed';
-export type ApprovalActionType = 'publish_job' | 'send_email' | 'schedule_interview' | 'cancel_interview' | 'stage_change';
+export type ApprovalActionType =
+  | 'publish_job' | 'send_email' | 'schedule_interview' | 'cancel_interview' | 'stage_change'
+  | 'revise_job_ad' | 'close_job' | 'agent_action';
 
 export interface ApprovalRequest {
   id: string;
@@ -94,9 +96,56 @@ export interface ApprovalRequest {
   description: string;
   payload: Record<string, any>;
   result_log?: Record<string, any>;
+  human_result?: string;
+  execution_status?: string;
   rejection_reason?: string;
+  agent_run_id?: string;
+  tool_name?: string;
+  job_id?: string;
   created_at: string;
   updated_at: string;
+}
+
+export type AgentRunStatus = 'running' | 'waiting_approval' | 'completed' | 'failed';
+export type AgentStepKind = 'thought' | 'tool' | 'waiting' | 'approved' | 'declined' | 'done' | 'error';
+
+export interface AgentStep {
+  index: number;
+  kind: AgentStepKind;
+  text: string;
+  tool_name?: string;
+  tool_input?: Record<string, any>;
+  tool_output?: Record<string, any>;
+  duration_ms?: number;
+  created_at: string;
+}
+
+export interface AgentRun {
+  id: string;
+  agent: string;
+  agent_label: string;
+  trigger: string;
+  goal: string;
+  status: AgentRunStatus;
+  mode: 'llm' | 'rules';
+  job_id?: string;
+  summary?: string;
+  error?: string;
+  created_at: string;
+  finished_at?: string;
+  step_count: number;
+  waiting_approval_id?: string;
+  last_step?: string;
+  steps?: AgentStep[];
+}
+
+export interface AgentStatus {
+  ai_mode: 'llm' | 'rules';
+  ai_provider?: string;
+  ai_model?: string;
+  ai_message: string;
+  email_mode: 'smtp' | 'preview';
+  email_message: string;
 }
 
 export interface Interview {

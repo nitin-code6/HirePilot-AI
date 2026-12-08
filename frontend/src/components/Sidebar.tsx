@@ -10,6 +10,7 @@ import {
   CheckCircle2,
   LineChart,
   LogOut,
+  Bot,
   Compass,
   X
 } from 'lucide-react';
@@ -25,6 +26,7 @@ const navItems = [
   { name: 'Screen a resume', path: '/screening', icon: FileSearch },
   { name: 'Interviews', path: '/calendar', icon: CalendarDays },
   { name: 'Approvals', path: '/approvals', icon: CheckCircle2 },
+  { name: 'AI team activity', path: '/activity', icon: Bot },
   { name: 'Insights', path: '/analytics', icon: LineChart },
 ];
 

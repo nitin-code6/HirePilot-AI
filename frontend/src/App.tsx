@@ -14,6 +14,7 @@ const CandidatesPage = lazy(() => import('./pages/CandidatesPage').then((m) => (
 const ResumeScreeningPage = lazy(() => import('./pages/ResumeScreeningPage').then((m) => ({ default: m.ResumeScreeningPage })));
 const ApprovalsPage = lazy(() => import('./pages/ApprovalsPage').then((m) => ({ default: m.ApprovalsPage })));
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })));
+const AgentActivityPage = lazy(() => import('./pages/AgentActivityPage').then((m) => ({ default: m.AgentActivityPage })));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
 
 const FullScreenLoading: React.FC = () => (
@@ -51,6 +52,7 @@ export const App: React.FC = () => {
                 <Route path="screening" element={<ResumeScreeningPage />} />
                 <Route path="calendar" element={<CalendarPage />} />
                 <Route path="approvals" element={<ApprovalsPage />} />
+                <Route path="activity" element={<AgentActivityPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />

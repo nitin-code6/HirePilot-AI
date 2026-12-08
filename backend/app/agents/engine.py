@@ -226,7 +226,7 @@ class AgentEngine:
         )
         db.add(run)
         db.flush()
-        self._step(db, run, "thought", goal)
+        self._step(db, run, "thought", f"My task: {goal}")
         if run.mode == "llm":
             self._set_state(run, messages=self._initial_messages(db, spec, run))
         db.commit()

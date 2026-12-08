@@ -84,10 +84,12 @@ def agent_status(current_user: User = Depends(get_current_user)):
         "ai_provider": llm.provider if llm.available else None,
         "ai_model": llm.model if llm.available else None,
         "ai_message": (f"Agents are thinking with {llm.provider.capitalize()} ({llm.model})." if llm.available
-                       else "Agents are using built-in rules. Add a GROQ_API_KEY to let them think with AI."),
+                       else "Your AI helpers are using simple built-in rules for now. "
+                             "Add an AI key (GROQ_API_KEY in .env) to make them smarter."),
         "email_mode": "smtp" if email_ready else "preview",
         "email_message": ("Emails are really sent." if email_ready
-                          else "Emails are saved as previews, not sent. Add SMTP details to send them."),
+                          else "Emails are saved as previews and not sent yet. "
+                             "Add email details (SMTP in .env) to send them for real."),
     }
 
 

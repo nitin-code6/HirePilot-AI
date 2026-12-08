@@ -50,4 +50,4 @@ def test_rejecting_agent_request_skips_tool(client, db):
 def test_status_reports_rules_mode_without_keys(client):
     s = client.get("/api/v1/agents/status").json()
     assert s["ai_mode"] == "rules" and s["email_mode"] == "preview"
-    assert "built-in rules" in s["ai_message"]
+    assert "built-in rules" in s["ai_message"] and "SMTP" in s["email_message"]

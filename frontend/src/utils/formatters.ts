@@ -8,8 +8,18 @@ export const formatCurrency = (amount: number): string => {
   }).format(amount);
 };
 
+/**
+ * The API stores times in UTC without a timezone suffix ("2026-12-08T10:00:00").
+ * Browsers would read those as local time, so mark them as UTC first.
+ */
+export const parseServerDate = (value: string): Date => {
+  const hasTime = /T\d{2}:\d{2}/.test(value);
+  const hasZone = /(Z|[+-]\d{2}:?\d{2})$/.test(value);
+  return new Date(hasTime && !hasZone ? `${value}Z` : value);
+};
+
 export const formatDate = (dateString: string): string => {
-  return new Date(dateString).toLocaleDateString('en-US', {
+  return parseServerDate(dateString).toLocaleDateString('en-US', {
     month: 'short',
     day: 'numeric',
     year: 'numeric'
@@ -17,13 +27,28 @@ export const formatDate = (dateString: string): string => {
 };
 
 export const formatDateTime = (dateString: string): string => {
-  return new Date(dateString).toLocaleString([], {
+  return parseServerDate(dateString).toLocaleString([], {
     weekday: 'short',
     month: 'short',
     day: 'numeric',
     hour: '2-digit',
     minute: '2-digit'
   });
+};
+
+/** "just now", "5 minutes ago", "yesterday", "3 days ago", then a date. */
+export const timeAgo = (dateString: string, now: Date = new Date()): string => {
+  const then = parseServerDate(dateString);
+  const secs = Math.round((now.getTime() - then.getTime()) / 1000);
+  if (secs < 45) return 'just now';
+  const mins = Math.round(secs / 60);
+  if (mins < 60) return `${mins} minute${mins === 1 ? '' : 's'} ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours} hour${hours === 1 ? '' : 's'} ago`;
+  const days = Math.round(hours / 24);
+  if (days === 1) return 'yesterday';
+  if (days < 7) return `${days} days ago`;
+  return formatDate(dateString);
 };
 
 /** "interview_scheduled" -> "Interview scheduled" */
