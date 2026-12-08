@@ -32,7 +32,7 @@ def db():
 def recruiter(db):
     from app.models.enums import UserRole
     from app.models.models import User
-    user = User(email="recruiter@test.local", hashed_password="x", full_name="Riya Recruiter",
+    user = User(email="recruiter@example.com", hashed_password="x", full_name="Riya Recruiter",
                 role=UserRole.RECRUITER)
     db.add(user)
     db.commit()

@@ -3,9 +3,9 @@ from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from app.database.session import get_db
-from app.models.models import Job, User, Application, AuditLog
+from app.models.models import Job, JobRound, User, Application, AuditLog
 from app.models.enums import JobStatus, UserRole
-from app.schemas.recruitment import JobCreate, JobUpdate, JobResponse
+from app.schemas.recruitment import JobCreate, JobUpdate, JobResponse, JobDraftRequest, JobRoundIn
 from app.core.deps import get_current_user, RequireRole
 
 router = APIRouter(prefix="/jobs", tags=["Jobs"])
@@ -144,3 +144,53 @@ def delete_job(
     db.delete(job)
     db.commit()
     return {"message": "Job deleted successfully"}
+
+
+@router.post("/draft", status_code=status.HTTP_201_CREATED)
+def draft_job_from_role(
+    req: JobDraftRequest,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.RECRUITER]))
+):
+    """The recruiter types only the role; the Job writer agent drafts the rest."""
+    from app.agents.team.job_writer import draft_job
+
+    role = (req.role or "").strip()
+    if len(role) < 2:
+        raise HTTPException(status_code=422, detail="Please type the role you're hiring for, e.g. Backend Developer.")
+    if not 1 <= req.interview_target <= 50:
+        raise HTTPException(status_code=422, detail="Choose between 1 and 50 people to interview.")
+    run = draft_job(db, role, req.interview_target)
+    if not run.job_id:
+        raise HTTPException(status_code=500, detail="The job writer couldn't finish the draft. Please try again.")
+    db.add(AuditLog(user_id=current_user.id, action="DRAFT_JOB_WITH_AI", entity_type="JOB", entity_id=run.job_id,
+                    details={"role": role, "agent_run_id": run.id}))
+    db.commit()
+    return {"job_id": run.job_id, "run_id": run.id, "summary": run.summary, "mode": run.mode}
+
+
+@router.put("/{job_id}/rounds", response_model=JobResponse)
+def set_rounds(
+    job_id: str,
+    rounds: List[JobRoundIn],
+    db: Session = Depends(get_db),
+    current_user: User = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.RECRUITER]))
+):
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if not 1 <= len(rounds) <= 6:
+        raise HTTPException(status_code=422, detail="A job needs between 1 and 6 interview rounds.")
+    for old in list(job.rounds):
+        db.delete(old)
+    db.flush()
+    for i, r in enumerate(rounds, start=1):
+        if not r.name.strip():
+            raise HTTPException(status_code=422, detail=f"Round {i} needs a name.")
+        db.add(JobRound(job_id=job.id, order=i, name=r.name.strip()[:100], interviewer_id=r.interviewer_id or None,
+                        duration_minutes=max(15, min(int(r.duration_minutes or 45), 240))))
+    db.commit()
+    db.refresh(job)
+    resp = JobResponse.model_validate(job)
+    resp.applications_count = db.query(Application).filter(Application.job_id == job.id).count()
+    return resp

@@ -58,7 +58,34 @@ class JobBase(BaseModel):
 class JobCreate(JobBase):
     pass
 
+class JobRoundOut(BaseModel):
+    id: str
+    order: int
+    name: str
+    interviewer_id: Optional[str] = None
+    interviewer_name: Optional[str] = None
+    interviewer_email: Optional[str] = None
+    duration_minutes: int = 45
+
+    class Config:
+        from_attributes = True
+
+class JobRoundIn(BaseModel):
+    name: str
+    interviewer_id: Optional[str] = None
+    duration_minutes: int = 45
+
+class JobDraftRequest(BaseModel):
+    role: str
+    interview_target: int = 5
+
 class JobUpdate(BaseModel):
+    level: Optional[str] = None
+    responsibilities: Optional[List[str]] = None
+    ad_short: Optional[str] = None
+    interview_target: Optional[int] = None
+    review_after_days: Optional[int] = None
+    apply_deadline: Optional[datetime] = None
     title: Optional[str] = None
     department: Optional[str] = None
     location: Optional[str] = None
@@ -73,6 +100,15 @@ class JobUpdate(BaseModel):
 class JobResponse(JobBase):
     id: str
     status: JobStatus
+    level: Optional[str] = None
+    responsibilities: Optional[List[str]] = None
+    slug: Optional[str] = None
+    ad_short: Optional[str] = None
+    interview_target: Optional[int] = 5
+    review_after_days: Optional[int] = 7
+    apply_deadline: Optional[datetime] = None
+    published_at: Optional[datetime] = None
+    rounds: List[JobRoundOut] = []
     created_at: datetime
     updated_at: datetime
     applications_count: Optional[int] = 0

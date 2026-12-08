@@ -7,7 +7,8 @@ from app.core.logging import setup_logging
 from app.database.session import engine, Base
 from app.database.schema_sync import sync_schema
 import app.models.models  # noqa: F401  (register all tables on Base.metadata)
-from app.api.v1 import auth, jobs, candidates, resumes, approvals, assistant, interviews, analytics, agents
+from app.api.v1 import auth, jobs, candidates, resumes, approvals, assistant, interviews, analytics, agents, company
+import app.agents.team  # noqa: F401  (register the AI team)
 
 setup_logging()
 
@@ -39,6 +40,7 @@ app.include_router(assistant.router, prefix=api_v1_prefix)
 app.include_router(interviews.router, prefix=api_v1_prefix)
 app.include_router(analytics.router, prefix=api_v1_prefix)
 app.include_router(agents.router, prefix=api_v1_prefix)
+app.include_router(company.router, prefix=api_v1_prefix)
 
 @app.get("/health", tags=["System"])
 def health_check():
@@ -60,3 +62,9 @@ def readiness_check():
 def on_startup():
     # Create missing tables and add columns introduced since the database was created
     sync_schema(engine, Base.metadata)
+    # One company with a full profile, and a Team list of interviewers to assign to rounds
+    from app.database.session import SessionLocal
+    from app.services.company import ensure_company_profile, ensure_demo_team
+    with SessionLocal() as db:
+        ensure_company_profile(db)
+        ensure_demo_team(db)

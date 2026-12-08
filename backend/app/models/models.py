@@ -19,6 +19,16 @@ class Company(Base):
     id = Column(String(36), primary_key=True, default=generate_uuid)
     name = Column(String(255), nullable=False)
     domain = Column(String(255), nullable=True)
+    # Company profile: the job writer drafts every job from this
+    tagline = Column(String(255), nullable=True)
+    logo_url = Column(String(500), nullable=True)
+    about = Column(Text, nullable=True)
+    culture = Column(Text, nullable=True)
+    benefits = Column(JSON, default=list)          # ["Health insurance for you and family", ...]
+    salary_bands = Column(JSON, default=dict)      # {"junior": "₹6–10 LPA", ...}
+    location_policy = Column(String(255), nullable=True)
+    tech_stack = Column(JSON, default=list)
+    default_rounds = Column(JSON, default=list)    # [{"name": "Technical", "duration_minutes": 60}, ...]
     created_at = Column(DateTime, default=datetime.utcnow)
     
     users = relationship("User", back_populates="company", cascade="all, delete-orphan")
@@ -32,6 +42,7 @@ class User(Base):
     email = Column(String(255), unique=True, index=True, nullable=False)
     hashed_password = Column(String(255), nullable=False)
     full_name = Column(String(255), nullable=False)
+    title = Column(String(120), nullable=True)   # e.g. "Tech Lead" (shown in the Team list)
     role = Column(SQLEnum(UserRole), default=UserRole.RECRUITER, nullable=False)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.utcnow)
@@ -57,11 +68,45 @@ class Job(Base):
     preferred_skills = Column(JSON, default=list)
     min_experience_years = Column(Integer, default=0)
     salary_range = Column(String(100), nullable=True)
+    level = Column(String(30), nullable=True)                 # intern | junior | mid | senior | lead
+    responsibilities = Column(JSON, default=list)
+    slug = Column(String(160), nullable=True, index=True)     # public careers URL, unique (enforced in code)
+    ad_text = Column(Text, nullable=True)                     # longer ad for job boards
+    ad_short = Column(String(500), nullable=True)             # short social post
+    interview_target = Column(Integer, default=5)             # how many people to interview
+    review_after_days = Column(Integer, default=7)            # check day, chosen by the recruiter
+    apply_deadline = Column(DateTime, nullable=True)
+    published_at = Column(DateTime, nullable=True)
+    last_health_check_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
     
     company = relationship("Company", back_populates="jobs")
     applications = relationship("Application", back_populates="job", cascade="all, delete-orphan")
+    rounds = relationship("JobRound", back_populates="job", cascade="all, delete-orphan", order_by="JobRound.order")
+
+
+class JobRound(Base):
+    """One interview round of a job (e.g. Technical, then HR), with the interviewer who runs it."""
+    __tablename__ = "job_rounds"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    job_id = Column(String(36), ForeignKey("jobs.id"), nullable=False, index=True)
+    order = Column(Integer, nullable=False, default=1)
+    name = Column(String(100), nullable=False)
+    interviewer_id = Column(String(36), ForeignKey("users.id"), nullable=True)
+    duration_minutes = Column(Integer, default=45)
+
+    job = relationship("Job", back_populates="rounds")
+    interviewer = relationship("User")
+
+    @property
+    def interviewer_name(self):
+        return self.interviewer.full_name if self.interviewer else None
+
+    @property
+    def interviewer_email(self):
+        return self.interviewer.email if self.interviewer else None
 
 class Candidate(Base):
     __tablename__ = "candidates"
