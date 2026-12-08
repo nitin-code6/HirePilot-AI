@@ -229,6 +229,9 @@ class ApprovalResponse(BaseModel):
     title: str
     description: str
     payload: Dict[str, Any]
+    agent_run_id: Optional[str] = None
+    tool_name: Optional[str] = None
+    job_id: Optional[str] = None
     result_log: Optional[Dict[str, Any]] = None
     human_result: Optional[str] = None
     rejection_reason: Optional[str] = None

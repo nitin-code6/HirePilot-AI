@@ -27,6 +27,7 @@ class Settings(BaseSettings):
     REFRESH_TOKEN_EXPIRE_DAYS: int = 7
     
     # LLM & AI
+    LLM_PROVIDER: str = "groq"
     GROQ_API_KEY: Optional[str] = None
     GROQ_MODEL: str = "llama-3.3-70b-versatile"
     LANGSMITH_API_KEY: Optional[str] = None
@@ -39,6 +40,13 @@ class Settings(BaseSettings):
     SMTP_USERNAME: Optional[str] = None
     SMTP_PASSWORD: Optional[str] = None
     EMAIL_FROM: str = "recruitment@hirepilot.ai"
+    EMAIL_FROM_NAME: str = "Lumora Labs Hiring"
+
+    # Agents
+    AGENT_MAX_STEPS: int = 12
+    AGENT_EVENTS_SYNC: bool = False      # run event-triggered agents inline (tests) instead of in a thread
+    SCHEDULER_ENABLED: bool = True       # background loop for check days, deadlines and reminders
+    SCHEDULER_INTERVAL_SECONDS: int = 300
     
     GOOGLE_CLIENT_ID: Optional[str] = None
     GOOGLE_CLIENT_SECRET: Optional[str] = None
@@ -49,7 +57,7 @@ class Settings(BaseSettings):
     MAX_UPLOAD_SIZE_MB: int = 10
     
     model_config = SettingsConfigDict(
-        env_file=".env",
+        env_file=(str(BASE_DIR / ".env"), str(BASE_DIR / "backend" / ".env")),
         env_file_encoding="utf-8",
         extra="ignore"
     )

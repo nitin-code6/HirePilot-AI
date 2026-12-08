@@ -39,6 +39,16 @@ class ApprovalActionType(str, enum.Enum):
     SCHEDULE_INTERVIEW = "schedule_interview"
     CANCEL_INTERVIEW = "cancel_interview"
     STAGE_CHANGE = "stage_change"
+    REVISE_JOB_AD = "revise_job_ad"
+    CLOSE_JOB = "close_job"
+    AGENT_ACTION = "agent_action"
+
+
+class AgentRunStatus(str, enum.Enum):
+    RUNNING = "running"
+    WAITING_APPROVAL = "waiting_approval"
+    COMPLETED = "completed"
+    FAILED = "failed"
 
 class InterviewStatus(str, enum.Enum):
     SCHEDULED = "scheduled"

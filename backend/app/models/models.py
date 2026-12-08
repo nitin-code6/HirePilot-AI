@@ -6,7 +6,8 @@ from sqlalchemy import (
 from sqlalchemy.orm import relationship
 from app.database.session import Base
 from app.models.enums import (
-    UserRole, JobStatus, JobType, ApplicationStage, ApprovalStatus, ApprovalActionType, InterviewStatus
+    UserRole, JobStatus, JobType, ApplicationStage, ApprovalStatus, ApprovalActionType, InterviewStatus,
+    AgentRunStatus,
 )
 
 def generate_uuid():
@@ -176,6 +177,9 @@ class ApprovalRequest(Base):
     title = Column(String(255), nullable=False)
     description = Column(Text, nullable=False)
     payload = Column(JSON, default=dict) # Details needed to execute action on approval
+    agent_run_id = Column(String(36), ForeignKey("agent_runs.id"), nullable=True, index=True)  # paused agent run waiting on this
+    tool_name = Column(String(100), nullable=True)  # gated tool that will run when approved
+    job_id = Column(String(36), nullable=True, index=True)  # job this decision is about (for filtering)
     result_log = Column(JSON, nullable=True) # Structured execution outcome
     human_result = Column(String(500), nullable=True) # Human-readable outcome
     rejection_reason = Column(Text, nullable=True)
@@ -230,4 +234,57 @@ class AuditLog(Base):
     entity_type = Column(String(100), nullable=False)
     entity_id = Column(String(36), nullable=True)
     details = Column(JSON, default=dict)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+
+class AgentRun(Base):
+    """One run of an AI agent: what started it, what it was asked to do, and how it ended."""
+    __tablename__ = "agent_runs"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    agent = Column(String(50), nullable=False, index=True)        # e.g. "job_writer"
+    trigger = Column(String(50), nullable=False, default="manual")  # e.g. "application_received"
+    goal = Column(Text, nullable=False)                             # plain-language task
+    status = Column(SQLEnum(AgentRunStatus), default=AgentRunStatus.RUNNING, index=True)
+    mode = Column(String(20), default="rules")                      # "llm" or "rules" (fallback)
+    job_id = Column(String(36), nullable=True, index=True)
+    context = Column(JSON, default=dict)                            # inputs (ids, numbers)
+    state = Column(JSON, default=dict)                              # resumable loop state
+    summary = Column(Text, nullable=True)                           # plain-language outcome
+    error = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    finished_at = Column(DateTime, nullable=True)
+
+    steps = relationship("AgentStep", back_populates="run", cascade="all, delete-orphan",
+                         order_by="AgentStep.index")
+
+
+class AgentStep(Base):
+    """One entry in an agent run's diary: a thought, a tool call, a pause for approval, or the result."""
+    __tablename__ = "agent_steps"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    run_id = Column(String(36), ForeignKey("agent_runs.id"), nullable=False, index=True)
+    index = Column(Integer, nullable=False)
+    kind = Column(String(20), nullable=False)        # thought | tool | waiting | approved | declined | done | error
+    text = Column(Text, nullable=False)              # plain-language sentence shown to people
+    tool_name = Column(String(100), nullable=True)
+    tool_input = Column(JSON, nullable=True)
+    tool_output = Column(JSON, nullable=True)
+    duration_ms = Column(Integer, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    run = relationship("AgentRun", back_populates="steps")
+
+
+class AgentMemory(Base):
+    """What agents learned about a job (actions tried and their outcomes), fed into later runs."""
+    __tablename__ = "agent_memory"
+
+    id = Column(String(36), primary_key=True, default=generate_uuid)
+    job_id = Column(String(36), nullable=True, index=True)
+    agent = Column(String(50), nullable=False)
+    kind = Column(String(30), default="note")        # note | action | outcome | lesson
+    text = Column(Text, nullable=False)
+    data = Column(JSON, default=dict)
     created_at = Column(DateTime, default=datetime.utcnow)
