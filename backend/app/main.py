@@ -69,3 +69,5 @@ def on_startup():
     with SessionLocal() as db:
         ensure_company_profile(db)
         ensure_demo_team(db)
+        from app.agents.team.advertiser import ensure_public_slugs
+        ensure_public_slugs(db)

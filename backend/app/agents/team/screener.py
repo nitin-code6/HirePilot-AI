@@ -52,6 +52,9 @@ def score_resume(ctx: ToolContext, application_id: str) -> Dict[str, Any]:
     if app.stage == ApplicationStage.APPLIED:
         app.stage = ApplicationStage.SCREENED
     db.flush()
+    original = {r.lower(): r for r in (app.job.requirements or [])}
+    result["matching_skills"] = [original.get(x, x) for x in result["matching_skills"]]
+    result["missing_skills"] = [original.get(x, x) for x in result["missing_skills"]]
     return {"ok": True, "name": app.candidate.full_name, "score": result["overall_score"],
             "skills_score": result["skills_score"], "experience_score": result["experience_score"],
             "matching_skills": result["matching_skills"], "missing_skills": result["missing_skills"],

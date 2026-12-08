@@ -9,6 +9,7 @@ import { StatusBadge } from '../components/StatusBadge';
 import { ErrorState } from '../components/ErrorState';
 import { LoadingSpinner } from '../components/LoadingSpinner';
 import { TagInput } from '../components/TagInput';
+import { JobAdvertising } from '../components/JobAdvertising';
 import { getErrorMessage } from '../utils/formatters';
 
 const inputCls =
@@ -135,6 +136,8 @@ export const JobDetailPage: React.FC = () => {
           </p>
         </div>
       )}
+
+      <JobAdvertising jobId={j.id} status={j.status} unsaved={dirty} onChanged={job.reload} />
 
       <Section title="The job post" hint="This is what candidates will read.">
         <div>

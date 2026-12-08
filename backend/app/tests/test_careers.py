@@ -42,6 +42,7 @@ def test_draft_wakes_advertiser_which_asks_to_publish(client, db, setup):
     job_id = _draft(client)
     approval = db.query(ApprovalRequest).filter_by(job_id=job_id, tool_name="publish_job").one()
     assert approval.status == ApprovalStatus.PENDING and approval.action_type.value == "publish_job"
+    assert "live on your careers page, Google Jobs" in approval.description
     assert "LinkedIn Jobs" in approval.description and "7 days" in approval.description
     run = db.get(AgentRun, approval.agent_run_id)
     assert run.agent == "advertiser" and run.trigger == "job_created" and run.status == AgentRunStatus.WAITING_APPROVAL
@@ -186,3 +187,13 @@ def test_email_failures_are_reported_honestly(monkeypatch):
     msg = sent[-1]
     assert "Lumora Labs Hiring" in msg["From"] and "team@gmail.com" in msg["From"]
     assert any(p.get_filename() == "invite.ics" for p in msg.iter_attachments())
+
+
+def test_old_published_jobs_get_a_public_address(client, db, setup):
+    from app.agents.team.advertiser import ensure_public_slugs
+    old = Job(title="Senior Backend Engineer (Python / FastAPI)", description="Old job", status=JobStatus.PUBLISHED)
+    db.add(old)
+    db.commit()
+    assert ensure_public_slugs(db) == 1
+    assert old.slug == "senior-backend-engineer-python-fastapi" and old.published_at
+    assert [j["slug"] for j in client.get("/api/v1/public/careers").json()["jobs"]] == [old.slug]

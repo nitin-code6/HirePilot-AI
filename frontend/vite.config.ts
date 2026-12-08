@@ -7,6 +7,12 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
+      // The XML job feed lives on the backend; job sites read it at /careers/feed.xml
+      '/careers/feed.xml': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        rewrite: () => '/api/v1/public/careers/feed.xml'
+      },
       '/api': {
         target: 'http://localhost:8000',
         changeOrigin: true

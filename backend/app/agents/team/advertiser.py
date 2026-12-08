@@ -25,8 +25,11 @@ def _job(ctx: ToolContext) -> Job:
     return job
 
 
+IN_SENTENCE = {"careers": "your careers page", "feed": "job sites that read your feed"}
+
+
 def _channel_names(keys: List[str]) -> str:
-    names = [CHANNELS[k].label for k in keys if k in CHANNELS]
+    names = [IN_SENTENCE.get(k, CHANNELS[k].label) for k in keys if k in CHANNELS]
     return ", ".join(names[:-1]) + (" and " if len(names) > 1 else "") + names[-1] if names else "nowhere"
 
 
@@ -54,7 +57,7 @@ def get_job_stats(ctx: ToolContext) -> Dict[str, Any]:
     return {"ok": True, **job_stats(ctx.db, _job(ctx))}
 
 
-def _unique_slug(db, job: Job) -> str:
+def unique_slug(db, job: Job) -> str:
     base = slugify(job.title)
     slug, n = base, 2
     while db.query(Job).filter(Job.slug == slug, Job.id != job.id).first():
@@ -79,7 +82,7 @@ def publish_job(ctx: ToolContext, channels: Optional[List[str]] = None, review_a
             return {"ok": False, "error": f"I couldn't read the deadline {apply_deadline!r}."}
         if deadline.date() <= datetime.utcnow().date():
             return {"ok": False, "error": "The deadline must be in the future."}
-    job.slug = job.slug or _unique_slug(db, job)
+    job.slug = job.slug or unique_slug(db, job)
     job.status = JobStatus.PUBLISHED
     job.published_at = datetime.utcnow()
     job.review_after_days = max(1, min(int(review_after_days or 7), 90))
@@ -196,3 +199,14 @@ def request_publish(db, job_id: str, trigger: str = "manual"):
 @on("job_drafted")
 def _on_job_drafted(db, payload: Dict[str, Any]) -> None:
     request_publish(db, payload["job_id"], trigger="job_created")
+
+
+def ensure_public_slugs(db) -> int:
+    """Live jobs created before careers pages existed get a web address, so they show up there too."""
+    jobs = db.query(Job).filter(Job.status == JobStatus.PUBLISHED, Job.slug.is_(None)).all()
+    for job in jobs:
+        job.slug = unique_slug(db, job)
+        job.published_at = job.published_at or job.created_at
+        db.flush()
+    db.commit()
+    return len(jobs)
