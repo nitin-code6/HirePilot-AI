@@ -75,12 +75,36 @@ const PayloadPreview: React.FC<{ type: string; payload: Payload }> = ({ type, pa
     );
   }
 
-  const entries = Object.entries(payload || {});
+  if (type === 'revise_job_ad') {
+    const changes = Array.isArray(payload.changes) ? (payload.changes as unknown[]).map(str) : [];
+    return (
+      <div className="rounded-lg border border-stone-200 bg-stone-50 p-4 space-y-2">
+        <p className="text-xs text-stone-600">What will change in the job post</p>
+        <ul className="list-disc pl-5 space-y-1 text-sm text-stone-800">
+          {changes.map((c, i) => <li key={i}>{c}</li>)}
+        </ul>
+        {payload.check_again_in_days ? (
+          <p className="text-xs text-stone-600">I'll check again in {str(payload.check_again_in_days)} days to see if it helped.</p>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (type === 'close_job') {
+    return (
+      <div className="rounded-lg border border-stone-200 bg-stone-50 p-4 text-sm text-stone-700">
+        {str(payload.good_matches)} good matches out of {str(payload.applicants)} applicants. Closing takes the job off
+        your careers page and job boards. People who already applied are kept.
+      </div>
+    );
+  }
+
+  const entries = Object.entries(payload || {}).filter(([k]) => !k.endsWith('_id'));
   if (entries.length === 0) return null;
   return (
     <dl className="grid gap-3 rounded-lg border border-stone-200 bg-stone-50 p-4 sm:grid-cols-2">
       {entries.map(([k, v]) => (
-        <Field key={k} label={formatLabel(k)}>{typeof v === 'object' ? JSON.stringify(v) : str(v)}</Field>
+        <Field key={k} label={formatLabel(k)}>{Array.isArray(v) ? v.map(str).join(', ') : typeof v === 'object' ? JSON.stringify(v) : str(v)}</Field>
       ))}
     </dl>
   );

@@ -218,7 +218,7 @@ def publish_request(
 @router.get("/{job_id}/advertising")
 def advertising(job_id: str, db: Session = Depends(get_db), current_user: User = Depends(get_current_user)):
     """Where the job is advertised, share links, and any publish request waiting for a decision."""
-    from app.agents.team.advertiser import pending_publish
+    from app.agents.team.advertiser import job_stats, next_check_at, pending_publish
     from app.services.company import get_company
     from app.services.job_boards import CHANNELS, DEFAULT_CHANNELS, job_url, share_links
 
@@ -227,6 +227,7 @@ def advertising(job_id: str, db: Session = Depends(get_db), current_user: User =
         raise HTTPException(status_code=404, detail="Job not found")
     approval = pending_publish(db, job_id)
     live = job.status == JobStatus.PUBLISHED
+    stats = job_stats(db, job)
     return {
         "channels": [{"key": c.key, "label": c.label, "kind": c.kind, "description": c.description,
                       "default": c.key in DEFAULT_CHANNELS} for c in CHANNELS.values()],
@@ -234,8 +235,33 @@ def advertising(job_id: str, db: Session = Depends(get_db), current_user: User =
                       "status": p.status, "url": p.external_url, "error": p.error, "posted_at": p.posted_at}
                      for p in job.postings],
         "public_url": job_url(job) if live else None,
+        "next_check_on": next_check_at(job).date().isoformat() if next_check_at(job) else None,
+        "good_matches": stats["good_matches"], "applicants": stats["applicants"],
+        "good_matches_wanted": stats["good_matches_wanted"],
         "share": share_links(job, get_company(db).name) if live else None,
         "pending_approval": {"id": approval.id, "title": approval.title, "description": approval.description,
                              "args": (approval.payload or {}).get("tool_args", {}), "run_id": approval.agent_run_id}
         if approval else None,
     }
+
+
+@router.post("/{job_id}/check-now")
+def check_now(
+    job_id: str,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.RECRUITER]))
+):
+    """Ask the Advertiser to check this live job today instead of waiting for its check day."""
+    from app.agents.team.advertiser import request_check
+    from app.models.models import AgentRun
+
+    job = db.query(Job).filter(Job.id == job_id).first()
+    if not job:
+        raise HTTPException(status_code=404, detail="Job not found")
+    if job.status != JobStatus.PUBLISHED:
+        raise HTTPException(status_code=400, detail="Only live jobs can be checked.")
+    run_id = request_check(db, job_id, trigger="manual")
+    if not run_id:
+        raise HTTPException(status_code=409, detail="A check is already waiting for your decision on the Approvals page.")
+    run = db.query(AgentRun).filter(AgentRun.id == run_id).first()
+    return {"run_id": run_id, "status": run.status.value, "summary": run.summary}

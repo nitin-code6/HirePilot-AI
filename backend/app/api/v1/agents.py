@@ -8,10 +8,10 @@ from sqlalchemy.orm import Session
 
 from app.agents.engine import AGENTS
 from app.core.config import settings
-from app.core.deps import get_current_user
+from app.core.deps import RequireRole, get_current_user
 from app.core.llm import get_llm
 from app.database.session import get_db
-from app.models.enums import ApprovalStatus
+from app.models.enums import ApprovalStatus, UserRole
 from app.models.models import AgentRun, AgentStep, ApprovalRequest, User
 
 router = APIRouter(prefix="/agents", tags=["Agents"])
@@ -125,3 +125,14 @@ def get_run(run_id: str, db: Session = Depends(get_db), current_user: User = Dep
         raise HTTPException(status_code=404, detail="We couldn't find that agent activity")
     steps = [AgentStepOut.model_validate(s) for s in run.steps]
     return _run_out(db, run, AgentRunDetail, steps=steps)
+
+
+@router.post("/checks/run")
+def run_checks_now(db: Session = Depends(get_db),
+                   current_user: User = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.RECRUITER]))):
+    """Run everything that is due now (check days, deadlines, reminders) instead of waiting for the timer."""
+    from app.agents.scheduler import run_due_checks
+    started = run_due_checks(db)
+    total = sum(len(v) for v in started.values())
+    return {"started": started, "message": "Nothing is due right now." if total == 0 else
+            f"Started {total} check{'s' if total != 1 else ''}. See AI team activity for what happened."}

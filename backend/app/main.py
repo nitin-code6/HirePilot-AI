@@ -71,3 +71,6 @@ def on_startup():
         ensure_demo_team(db)
         from app.agents.team.advertiser import ensure_public_slugs
         ensure_public_slugs(db)
+    # Wake agents on check days and deadlines, without anyone asking
+    from app.agents.scheduler import start_scheduler
+    start_scheduler()

@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { CheckCircle2, Copy, ExternalLink, Linkedin, Mail, MessageCircle, Rocket, Twitter, AlertTriangle } from 'lucide-react';
+import { CheckCircle2, Copy, ExternalLink, Linkedin, Mail, MessageCircle, Rocket, Twitter, AlertTriangle, Search, Users } from 'lucide-react';
 import api from '../services/api';
 import { useAsync } from '../hooks/useAsync';
 import { useToast } from '../contexts/ToastContext';
@@ -14,6 +14,10 @@ interface Advertising {
   public_url: string | null;
   share: Record<string, string> | null;
   pending_approval: { id: string; title: string; description: string; args: Record<string, any>; run_id: string } | null;
+  next_check_on?: string | null;
+  applicants?: number;
+  good_matches?: number;
+  good_matches_wanted?: number;
 }
 
 const CHECK_DAYS = [3, 5, 7, 10, 14, 21];
@@ -89,6 +93,22 @@ export const JobAdvertising: React.FC<{ jobId: string; status: string; unsaved: 
     catch { notify(text, 'info'); }
   };
 
+  const checkNow = async () => {
+    setBusy(true);
+    try {
+      const res = await api.post(`/jobs/${jobId}/check-now`);
+      const r = res.data || {};
+      if (r.status === 'waiting_approval') notify('Your Advertiser has a suggestion. Look in Approvals.', 'info');
+      else notify(r.summary || 'Checked.', 'success');
+      reload();
+      onChanged();
+    } catch (err) {
+      notify(getErrorMessage(err, "We couldn't check it right now."), 'error');
+    } finally {
+      setBusy(false);
+    }
+  };
+
   // ---- live job: where it is and how to share it -------------------------------------
   if (data.public_url) {
     const share = data.share || {};
@@ -102,6 +122,26 @@ export const JobAdvertising: React.FC<{ jobId: string; status: string; unsaved: 
               {data.public_url} <ExternalLink className="w-3.5 h-3.5 shrink-0" />
             </a>
           </div>
+        </div>
+        <div className="rounded-xl bg-white border border-brand-200 p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex items-start gap-3">
+            <Users className="w-5 h-5 text-brand-700 shrink-0 mt-0.5" />
+            <div>
+              <p className="text-sm font-semibold text-stone-900">
+                {data.applicants ?? 0} applied, {data.good_matches ?? 0} good match{data.good_matches === 1 ? '' : 'es'}
+                {data.good_matches_wanted ? <span className="font-normal text-stone-600"> (hoping for {data.good_matches_wanted})</span> : null}
+              </p>
+              <p className="text-sm text-stone-600">
+                {data.next_check_on
+                  ? `Your Advertiser will check how it's doing on ${new Date(data.next_check_on).toLocaleDateString(undefined, { day: 'numeric', month: 'long' })}.`
+                  : 'Your Advertiser keeps an eye on it.'}
+              </p>
+            </div>
+          </div>
+          <button onClick={checkNow} disabled={busy}
+            className="inline-flex items-center justify-center gap-2 rounded-xl border border-brand-300 bg-white px-4 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-50 disabled:opacity-50">
+            <Search className="w-4 h-4" /> {busy ? 'Checking…' : 'Check now'}
+          </button>
         </div>
         <ul className="flex flex-wrap gap-2" aria-label="Where it's posted">
           {automatic.map((c) => (
