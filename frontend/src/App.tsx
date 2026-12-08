@@ -1,57 +1,64 @@
-import React from 'react';
+import React, { lazy, Suspense } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider, useAuth } from './contexts/AuthContext';
+import { ToastProvider } from './contexts/ToastContext';
 import { AppLayout } from './layouts/AppLayout';
 import { LoginPage } from './pages/LoginPage';
-import { DashboardPage } from './pages/DashboardPage';
-import { AIAssistantPage } from './pages/AIAssistantPage';
-import { JobsPage } from './pages/JobsPage';
-import { CreateJobPage } from './pages/CreateJobPage';
-import { CandidatesPage } from './pages/CandidatesPage';
-import { ResumeScreeningPage } from './pages/ResumeScreeningPage';
-import { ApprovalsPage } from './pages/ApprovalsPage';
-import { CalendarPage } from './pages/CalendarPage';
-import { AnalyticsPage } from './pages/AnalyticsPage';
+
+// Each page is its own chunk, so the first load only downloads what it shows
+const DashboardPage = lazy(() => import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })));
+const AIAssistantPage = lazy(() => import('./pages/AIAssistantPage').then((m) => ({ default: m.AIAssistantPage })));
+const JobsPage = lazy(() => import('./pages/JobsPage').then((m) => ({ default: m.JobsPage })));
+const CreateJobPage = lazy(() => import('./pages/CreateJobPage').then((m) => ({ default: m.CreateJobPage })));
+const CandidatesPage = lazy(() => import('./pages/CandidatesPage').then((m) => ({ default: m.CandidatesPage })));
+const ResumeScreeningPage = lazy(() => import('./pages/ResumeScreeningPage').then((m) => ({ default: m.ResumeScreeningPage })));
+const ApprovalsPage = lazy(() => import('./pages/ApprovalsPage').then((m) => ({ default: m.ApprovalsPage })));
+const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })));
+const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
+
+const FullScreenLoading: React.FC = () => (
+  <div className="min-h-screen bg-stone-50 flex items-center justify-center text-stone-600">Loading HirePilot...</div>
+);
 
 const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { user, isLoading } = useAuth();
-  if (isLoading) {
-    return <div className="min-h-screen bg-slate-950 flex items-center justify-center text-slate-400">Loading HirePilot...</div>;
-  }
-  if (!user) {
-    return <Navigate to="/login" replace />;
-  }
+  if (isLoading) return <FullScreenLoading />;
+  if (!user) return <Navigate to="/login" replace />;
   return <>{children}</>;
 };
 
 export const App: React.FC = () => {
   return (
-    <AuthProvider>
-      <BrowserRouter>
-        <Routes>
-          <Route path="/login" element={<LoginPage />} />
-          <Route
-            path="/"
-            element={
-              <ProtectedRoute>
-                <AppLayout />
-              </ProtectedRoute>
-            }
-          >
-            <Route index element={<DashboardPage />} />
-            <Route path="assistant" element={<AIAssistantPage />} />
-            <Route path="jobs" element={<JobsPage />} />
-            <Route path="jobs/new" element={<CreateJobPage />} />
-            <Route path="candidates" element={<CandidatesPage />} />
-            <Route path="screening" element={<ResumeScreeningPage />} />
-            <Route path="calendar" element={<CalendarPage />} />
-            <Route path="approvals" element={<ApprovalsPage />} />
-            <Route path="analytics" element={<AnalyticsPage />} />
-          </Route>
-          <Route path="*" element={<Navigate to="/" replace />} />
-        </Routes>
-      </BrowserRouter>
-    </AuthProvider>
+    <ToastProvider>
+      <AuthProvider>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
+          <Suspense fallback={<FullScreenLoading />}>
+            <Routes>
+              <Route path="/login" element={<LoginPage />} />
+              <Route
+                path="/"
+                element={
+                  <ProtectedRoute>
+                    <AppLayout />
+                  </ProtectedRoute>
+                }
+              >
+                <Route index element={<DashboardPage />} />
+                <Route path="assistant" element={<AIAssistantPage />} />
+                <Route path="jobs" element={<JobsPage />} />
+                <Route path="jobs/new" element={<CreateJobPage />} />
+                <Route path="candidates" element={<CandidatesPage />} />
+                <Route path="screening" element={<ResumeScreeningPage />} />
+                <Route path="calendar" element={<CalendarPage />} />
+                <Route path="approvals" element={<ApprovalsPage />} />
+                <Route path="analytics" element={<AnalyticsPage />} />
+              </Route>
+              <Route path="*" element={<Navigate to="/" replace />} />
+            </Routes>
+          </Suspense>
+        </BrowserRouter>
+      </AuthProvider>
+    </ToastProvider>
   );
 };
 

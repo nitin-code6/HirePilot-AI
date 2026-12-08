@@ -10,20 +10,20 @@ interface MetricCardProps {
 
 export const MetricCard: React.FC<MetricCardProps> = ({ label, value, subtext, badge, icon }) => {
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-5 shadow-lg shadow-black/20">
+    <div className="bg-white border border-stone-200/80 rounded-2xl shadow-card p-5 shadow-lg shadow-stone-900/5">
       <div className="flex items-center justify-between">
-        <span className="text-xs font-semibold text-slate-400 uppercase tracking-wider">{label}</span>
-        {icon && <div className="text-slate-400">{icon}</div>}
+        <span className="text-xs font-semibold text-stone-600 uppercase tracking-wider">{label}</span>
+        {icon && <div className="text-stone-600">{icon}</div>}
       </div>
       <div className="mt-3 flex items-baseline gap-2">
-        <span className="text-2xl font-bold text-white">{value}</span>
+        <span className="text-2xl font-bold text-stone-900">{value}</span>
         {badge && (
-          <span className="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 px-2 py-0.5 rounded-full border border-emerald-500/20">
+          <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
             {badge}
           </span>
         )}
       </div>
-      {subtext && <p className="text-xs text-slate-500 mt-1">{subtext}</p>}
+      {subtext && <p className="text-xs text-stone-500 mt-1">{subtext}</p>}
     </div>
   );
 };

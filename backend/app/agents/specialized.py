@@ -64,6 +64,17 @@ class SpecializedAgents:
             })
 
             job_id = res.get("job_id")
+            if res.get("status") == "existing" and res.get("job_status") == "published":
+                existing_jobs = mcp_client.call_tool_sync("list_jobs") or []
+                card = next((j for j in existing_jobs if j.get("id") == job_id), None)
+                return {
+                    "reply": f"**{res.get('title', title)}** is already published, so no new requisition "
+                             f"or approval is needed.",
+                    "response_type": "jobs" if card else "text",
+                    "structured_data": {"jobs": [card]} if card else None,
+                    "requires_approval": False
+                }
+
             created_job_data = {
                 "id": job_id,
                 "title": title,
@@ -98,7 +109,7 @@ class SpecializedAgents:
                     "requires_approval": False
                 }
             return {
-                "reply": f"Found **{len(jobs)}** job opening(s) in your recruitment pipeline:",
+                "reply": f"You have **{len(jobs)}** {'job' if len(jobs) == 1 else 'jobs'} on the go right now:",
                 "response_type": "jobs",
                 "structured_data": {"jobs": jobs[:6]},
                 "requires_approval": False
@@ -182,12 +193,19 @@ class SpecializedAgents:
 
         msg_lower = user_message.lower()
         if "shortlist" in msg_lower:
-            filtered = [c for c in cands if c.get("stage") in ["shortlisted", "interview_scheduled"] or c.get("match_score", 0) >= 80]
-            display_cands = filtered if filtered else cands[:4]
-            title_text = "Shortlisted candidates in your active talent pipeline:"
+            shortlisted_stages = {"shortlisted", "interview_scheduled", "offer_extended", "hired"}
+            display_cands = [c for c in cands if c.get("stage") in shortlisted_stages]
+            if not display_cands:
+                return {
+                    "reply": "No candidates are shortlisted yet. Screen resumes against a job, then "
+                             "shortlist the strongest matches.",
+                    "response_type": "text",
+                    "requires_approval": False
+                }
+            title_text = (f"Here's who made your shortlist ({len(display_cands)}):" if len(display_cands) != 1 else "Here's who made your shortlist:")
         else:
             display_cands = cands[:5]
-            title_text = "Candidate profiles retrieved from talent pool:"
+            title_text = "Here are some of the people in your candidate pool:"
 
         return {
             "reply": title_text,
@@ -221,7 +239,7 @@ class SpecializedAgents:
         ]
 
         return {
-            "reply": f"Found open interviewer slots for **{cand_names[0]}**. Interview schedule proposed below:",
+            "reply": f"Good news: there's a free slot for **{cand_names[0]}**. Here's what I'd suggest:",
             "response_type": "interviews",
             "structured_data": {"interviews": interview_proposals},
             "requires_approval": True,

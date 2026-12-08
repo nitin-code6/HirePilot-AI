@@ -6,7 +6,7 @@ from app.database.session import get_db
 from app.models.models import Resume, Candidate, Job, Application, ScreeningReport, AuditLog
 from app.models.enums import UserRole, ApplicationStage
 from app.schemas.recruitment import ResumeResponse, ScreeningReportResponse
-from app.services.resume_parser import ResumeParserService
+from app.services.resume_parser import ResumeParserService, ResumeExtractionError, SUPPORTED_EXTENSIONS
 from app.services.screening_service import ScreeningEngine
 from app.core.config import settings
 from app.core.deps import get_current_user, RequireRole
@@ -22,8 +22,11 @@ async def upload_resume(
     current_user = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.RECRUITER]))
 ):
     ext = os.path.splitext(file.filename)[1].lower()
-    if ext not in [".pdf", ".docx", ".doc", ".txt"]:
-        raise HTTPException(status_code=400, detail="Unsupported file format. Please upload PDF, DOCX, or TXT.")
+    if ext not in SUPPORTED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Unsupported file format. Please upload PDF, DOCX, or TXT (save legacy .doc files as .docx).",
+        )
 
     file_bytes = await file.read()
     if len(file_bytes) > settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024:
@@ -40,7 +43,11 @@ async def upload_resume(
         f.write(file_bytes)
 
     # Extract text and parse
-    raw_text = ResumeParserService.extract_text(file_path)
+    try:
+        raw_text = ResumeParserService.extract_text(file_path)
+    except ResumeExtractionError as exc:
+        os.remove(file_path)
+        raise HTTPException(status_code=422, detail=str(exc))
     parsed_info = ResumeParserService.parse_information(raw_text)
 
     # Resolve or create candidate

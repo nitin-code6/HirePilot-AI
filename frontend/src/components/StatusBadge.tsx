@@ -1,26 +1,28 @@
 import React from 'react';
+import { formatLabel } from '../utils/formatters';
 
 interface StatusBadgeProps {
   status: string;
+  label?: string;
 }
 
-export const StatusBadge: React.FC<StatusBadgeProps> = ({ status }) => {
-  const s = status.toLowerCase();
-  let colorStyles = 'bg-slate-800 text-slate-300 border-slate-700';
+const GREEN = new Set(['published', 'approved', 'hired', 'completed', 'offer_extended']);
+const AMBER = new Set(['pending', 'pending_approval', 'screened', 'draft', 'applied', 'rescheduled']);
+const RED = new Set(['rejected', 'closed', 'failed', 'cancelled']);
+const INDIGO = new Set(['shortlisted', 'interview_scheduled', 'scheduled']);
 
-  if (s === 'published' || s === 'approved' || s === 'hired') {
-    colorStyles = 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30';
-  } else if (s === 'pending' || s === 'pending_approval' || s === 'screened') {
-    colorStyles = 'bg-amber-500/10 text-amber-400 border-amber-500/30';
-  } else if (s === 'rejected' || s === 'closed' || s === 'failed') {
-    colorStyles = 'bg-rose-500/10 text-rose-400 border-rose-500/30';
-  } else if (s === 'shortlisted' || s === 'interview_scheduled') {
-    colorStyles = 'bg-indigo-500/10 text-indigo-400 border-indigo-500/30';
-  }
+export const StatusBadge: React.FC<StatusBadgeProps> = ({ status, label }) => {
+  const s = (status || '').toLowerCase();
+  let colorStyles = 'bg-stone-100 text-stone-700 border-stone-300';
+
+  if (GREEN.has(s)) colorStyles = 'bg-emerald-50 text-emerald-700 border-emerald-200';
+  else if (AMBER.has(s)) colorStyles = 'bg-amber-50 text-amber-700 border-amber-200';
+  else if (RED.has(s)) colorStyles = 'bg-rose-50 text-rose-700 border-rose-200';
+  else if (INDIGO.has(s)) colorStyles = 'bg-brand-50 text-brand-700 border-brand-200';
 
   return (
-    <span className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${colorStyles}`}>
-      {status.replace('_', ' ')}
+    <span className={`shrink-0 whitespace-nowrap px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider border ${colorStyles}`}>
+      {label ?? formatLabel(status)}
     </span>
   );
 };

@@ -14,3 +14,31 @@ class TestAnalyticsAggregator(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_last_n_months_crosses_year_boundary():
+    from datetime import datetime
+    from app.api.v1.analytics import last_n_months
+    assert last_n_months(datetime(2026, 2, 10), 4) == [(2025, 11), (2025, 12), (2026, 1), (2026, 2)]
+
+
+def test_build_trends_counts_real_dates_only():
+    from datetime import datetime
+    from app.api.v1.analytics import build_trends
+    now = datetime(2026, 12, 8)
+    trends = build_trends(
+        now,
+        application_dates=[datetime(2026, 12, 1), datetime(2026, 11, 3), datetime(2025, 1, 1), None],
+        interview_dates=[datetime(2026, 11, 26)],
+        hire_dates=[],
+    )
+    assert [t["month"] for t in trends] == ["Jul", "Aug", "Sep", "Oct", "Nov", "Dec"]
+    assert trends[-1]["applications"] == 1 and trends[-2]["applications"] == 1
+    assert trends[-2]["interviews"] == 1
+    assert sum(t["hires"] for t in trends) == 0
+
+
+def test_rate_is_none_without_data():
+    from app.api.v1.analytics import rate
+    assert rate(0, 0) is None
+    assert rate(1, 4) == 25.0

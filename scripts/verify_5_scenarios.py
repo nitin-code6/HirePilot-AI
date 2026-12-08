@@ -27,12 +27,15 @@ def run_scenarios():
     print("Agent Used:", chat1.get("agent_used"))
     print("Reply:", chat1.get("reply")[:120], "...")
     assert chat1.get("agent_used") == "Job Management Agent", "Incorrect agent routed"
-    assert chat1.get("action_required") is not None, "Approval request was not created"
-    
-    appr_id = chat1["action_required"]["approval_id"]
-    approve_res = requests.post(f"{BACKEND_URL}/api/v1/approvals/{appr_id}/approve", headers=headers)
-    assert approve_res.status_code == 200, "Approval failed"
-    print("✓ Scenario 1 Verified: Job created via MCP, approved, and persisted in database.")
+    if chat1.get("action_required") is None:
+        # Re-runs: the requisition already exists and is published, so no new approval is queued
+        assert "already published" in chat1.get("reply", ""), "Approval request was not created"
+        print("✓ Scenario 1 Verified: Existing published requisition detected; no duplicate approval queued.")
+    else:
+        appr_id = chat1["action_required"]["approval_id"]
+        approve_res = requests.post(f"{BACKEND_URL}/api/v1/approvals/{appr_id}/approve", headers=headers)
+        assert approve_res.status_code == 200, "Approval failed"
+        print("✓ Scenario 1 Verified: Job created via MCP, approved, and persisted in database.")
 
     # SCENARIO 2: Resume Screening
     print("\n--- SCENARIO 2: Resume Screening for Position ---")

@@ -35,7 +35,8 @@ class TestEndToEndRecruitmentFlow(unittest.TestCase):
         print("PASS: System services initialized and database connection verified.")
 
         print("\n--- [E2E STEP 3 & 4]: Create Backend Developer job & Verify PostgreSQL persistence ---")
-        job = Job(
+        # Reuse the E2E requisition across runs instead of inserting a duplicate each time
+        job = self.db.query(Job).filter(Job.title == "Senior Backend Developer (FastAPI)").first() or Job(
             title="Senior Backend Developer (FastAPI)",
             department="Cloud Engineering",
             location="Remote",

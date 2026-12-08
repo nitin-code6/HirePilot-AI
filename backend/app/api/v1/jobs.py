@@ -1,4 +1,5 @@
 from fastapi import APIRouter, Depends, HTTPException, status, Query
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 from typing import List, Optional
 from app.database.session import get_db
@@ -44,9 +45,21 @@ def create_job(
     db: Session = Depends(get_db),
     current_user: User = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.RECRUITER]))
 ):
+    title = req.title.strip()
+    duplicate = db.query(Job).filter(
+        func.lower(Job.title) == title.lower(),
+        func.lower(func.coalesce(Job.department, "")) == (req.department or "").strip().lower(),
+        Job.status.in_([JobStatus.DRAFT, JobStatus.PUBLISHED]),
+    ).first()
+    if duplicate:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail=f"An open requisition '{duplicate.title}' already exists in {duplicate.department or 'this department'}.",
+        )
+
     job = Job(
         company_id=current_user.company_id,
-        title=req.title,
+        title=title,
         department=req.department,
         location=req.location,
         type=req.type,

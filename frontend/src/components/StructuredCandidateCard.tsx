@@ -1,55 +1,63 @@
 import React from 'react';
-import { User, Award, CheckCircle2, ArrowRight } from 'lucide-react';
+import { Award, ArrowRight } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { StatusBadge } from './StatusBadge';
+import { Avatar } from './Avatar';
 
-interface StructuredCandidateCardProps {
-  candidate: {
-    id: string;
-    full_name: string;
-    title?: string;
-    applied_job?: string;
-    skills?: string[];
-    experience_years?: number;
-    match_score?: number;
-    stage?: string;
-  };
+export interface StructuredCandidate {
+  id: string;
+  full_name: string;
+  title?: string;
+  applied_job?: string;
+  skills?: string[];
+  experience_years?: number;
+  match_score?: number | null;
+  stage?: string;
 }
 
-export const StructuredCandidateCard: React.FC<StructuredCandidateCardProps> = ({ candidate }) => {
-  const score = candidate.match_score || 85.0;
-  
+export const StructuredCandidateCard: React.FC<{ candidate: StructuredCandidate }> = ({ candidate }) => {
+  const hasScore = typeof candidate.match_score === 'number';
+
   return (
-    <div className="bg-slate-900 border border-slate-800 rounded-xl p-4 hover:border-slate-700 transition-all shadow-md">
-      <div className="flex items-start justify-between">
-        <div>
-          <h4 className="text-sm font-semibold text-white">{candidate.full_name}</h4>
-          <p className="text-xs text-indigo-400 mt-0.5">{candidate.title || 'Software Engineer'} • {candidate.experience_years || 0} yrs exp</p>
+    <div className="bg-white border border-stone-200/80 rounded-2xl shadow-card p-4 hover:border-stone-300 transition-all  min-w-0">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex min-w-0 items-start gap-3">
+          <Avatar name={candidate.full_name} size="sm" className="mt-0.5" />
+          <div className="min-w-0">
+          <h4 className="text-sm font-bold text-stone-900 break-words">{candidate.full_name}</h4>
+          <p className="text-xs text-brand-700 mt-0.5">
+            {[candidate.title, `${candidate.experience_years ?? 0} yrs exp`].filter(Boolean).join(' • ')}
+          </p>
           {candidate.applied_job && (
-            <p className="text-[11px] text-slate-400 mt-1">Role: {candidate.applied_job}</p>
+            <p className="text-[11px] text-stone-600 mt-1 break-words">Role: {candidate.applied_job}</p>
           )}
-        </div>
-        <div className="text-right">
-          <div className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-bold">
-            <Award className="w-3 h-3" />
-            <span>{score}% Match</span>
           </div>
         </div>
+        {hasScore && (
+          <div className="shrink-0 inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 border border-emerald-200 text-emerald-700 text-xs font-bold whitespace-nowrap">
+            <Award className="w-3 h-3" />
+            <span>{candidate.match_score}% match</span>
+          </div>
+        )}
       </div>
 
       {candidate.skills && candidate.skills.length > 0 && (
         <div className="flex flex-wrap gap-1 mt-3">
-          {candidate.skills.slice(0, 4).map((s, i) => (
-            <span key={i} className="px-2 py-0.5 bg-slate-950 border border-slate-800 text-slate-300 text-[11px] rounded">
+          {candidate.skills.slice(0, 4).map((s) => (
+            <span key={s} className="px-2 py-0.5 bg-stone-50 border border-stone-200 text-stone-700 text-[11px] rounded">
               {s}
             </span>
           ))}
         </div>
       )}
 
-      <div className="mt-3.5 pt-3 border-t border-slate-800/80 flex items-center justify-between text-xs">
-        <span className="text-slate-500 capitalize">{candidate.stage || 'Screened'}</span>
-        <Link to={`/candidates`} className="text-indigo-400 hover:text-indigo-300 font-medium flex items-center gap-1">
-          <span>View Profile</span>
+      <div className="mt-3.5 pt-3 border-t border-stone-200 flex items-center justify-between gap-2 text-xs">
+        {candidate.stage ? <StatusBadge status={candidate.stage} /> : <span />}
+        <Link
+          to={`/candidates?id=${encodeURIComponent(candidate.id)}`}
+          className="text-brand-700 hover:text-brand-800 font-medium flex items-center gap-1 whitespace-nowrap"
+        >
+          <span>View profile</span>
           <ArrowRight className="w-3 h-3" />
         </Link>
       </div>
