@@ -25,7 +25,8 @@ _stop = threading.Event()
 
 
 def register_check(fn: Check) -> Check:
-    _EXTRA_CHECKS.append(fn)
+    if fn not in _EXTRA_CHECKS:
+        _EXTRA_CHECKS.append(fn)
     return fn
 
 

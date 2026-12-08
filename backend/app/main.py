@@ -7,7 +7,7 @@ from app.core.logging import setup_logging
 from app.database.session import engine, Base
 from app.database.schema_sync import sync_schema
 import app.models.models  # noqa: F401  (register all tables on Base.metadata)
-from app.api.v1 import auth, jobs, candidates, resumes, approvals, assistant, interviews, analytics, agents, company, careers
+from app.api.v1 import auth, jobs, candidates, resumes, approvals, assistant, interviews, analytics, agents, company, careers, hiring
 import app.agents.team  # noqa: F401  (register the AI team)
 
 setup_logging()
@@ -42,6 +42,8 @@ app.include_router(analytics.router, prefix=api_v1_prefix)
 app.include_router(agents.router, prefix=api_v1_prefix)
 app.include_router(company.router, prefix=api_v1_prefix)
 app.include_router(careers.router, prefix=api_v1_prefix)
+app.include_router(hiring.router, prefix=api_v1_prefix)
+app.include_router(hiring.public_router, prefix=api_v1_prefix)
 
 @app.get("/health", tags=["System"])
 def health_check():

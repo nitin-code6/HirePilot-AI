@@ -211,8 +211,12 @@ class Interview(Base):
     meeting_link = Column(String(500), nullable=True)
     status = Column(SQLEnum(InterviewStatus), default=InterviewStatus.SCHEDULED)
     notes = Column(Text, nullable=True)
+    round_id = Column(String(36), ForeignKey("job_rounds.id"), nullable=True)  # which round of the job this is
+    feedback_token_expires_at = Column(DateTime, nullable=True)   # the interviewer's private feedback link expires then
+    feedback_reminded_at = Column(DateTime, nullable=True)        # when we nudged the interviewer about late feedback
     created_at = Column(DateTime, default=datetime.utcnow)
     
+    round = relationship("JobRound")
     application = relationship("Application", back_populates="interviews")
     interviewer = relationship("User", back_populates="interviews")
     feedback = relationship("InterviewFeedback", back_populates="interview", uselist=False, cascade="all, delete-orphan")
@@ -226,6 +230,7 @@ class InterviewFeedback(Base):
     strengths = Column(Text, nullable=True)
     weaknesses = Column(Text, nullable=True)
     recommendation = Column(String(50), nullable=False) # Hire / No Hire / Strong Hire
+    decision = Column(String(20), nullable=True)  # selected | not_selected (the interviewer's call)
     notes = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     
