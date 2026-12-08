@@ -32,7 +32,7 @@ export const JobsPage: React.FC = () => {
           className="self-start sm:self-auto px-4 py-2 bg-brand-600 hover:bg-brand-700 text-white text-sm font-semibold rounded-lg shadow-lg shadow-brand-900/10 transition-all flex items-center gap-2 whitespace-nowrap"
         >
           <Plus className="w-4 h-4" />
-          <span>Post a job</span>
+          <span>Add a job</span>
         </Link>
       </div>
 
@@ -58,11 +58,11 @@ export const JobsPage: React.FC = () => {
         <div className={`bg-white border border-stone-200/80 rounded-2xl shadow-card overflow-hidden divide-y divide-stone-200 ${loading ? 'opacity-60' : ''}`}>
           {jobs.length === 0 ? (
             <div className="p-8 text-center text-sm text-stone-500">
-              {debouncedSearch ? `No jobs match “${debouncedSearch}”.` : 'No jobs yet. Post your first one to get started.'}
+              {debouncedSearch ? `No jobs match “${debouncedSearch}”.` : 'No jobs yet. Add your first one: just type the role and the AI writes the rest.'}
             </div>
           ) : (
             jobs.map((job) => (
-              <div key={job.id} className="p-4 sm:p-5 hover:bg-stone-100 transition-colors flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+              <Link key={job.id} to={`/jobs/${job.id}`} className="p-4 sm:p-5 hover:bg-stone-50 transition-colors flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
                 <div className="space-y-1.5 min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="text-base font-semibold text-stone-900 break-words">{job.title}</h3>
@@ -94,7 +94,7 @@ export const JobsPage: React.FC = () => {
                 <span className="shrink-0 text-sm font-semibold text-stone-700 whitespace-nowrap">
                   {job.salary_range || 'Salary not listed'}
                 </span>
-              </div>
+              </Link>
             ))
           )}
         </div>

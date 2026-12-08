@@ -32,9 +32,48 @@ export interface Job {
   preferred_skills: string[];
   min_experience_years: number;
   salary_range?: string;
+  level?: string;
+  responsibilities?: string[];
+  slug?: string;
+  ad_short?: string;
+  interview_target?: number;
+  review_after_days?: number;
+  apply_deadline?: string | null;
+  published_at?: string | null;
+  rounds?: JobRound[];
   created_at: string;
   updated_at: string;
   applications_count?: number;
+}
+
+export interface JobRound {
+  id?: string;
+  order?: number;
+  name: string;
+  interviewer_id?: string | null;
+  interviewer_name?: string | null;
+  interviewer_email?: string | null;
+  duration_minutes: number;
+}
+
+export interface TeamMember {
+  id: string;
+  full_name: string;
+  email: string;
+  title?: string | null;
+}
+
+export interface CompanyProfile {
+  name: string;
+  tagline?: string | null;
+  logo_url?: string | null;
+  about?: string | null;
+  culture?: string | null;
+  benefits: string[];
+  salary_bands: Record<string, string>;
+  location_policy?: string | null;
+  tech_stack: string[];
+  default_rounds: { name: string; duration_minutes: number }[];
 }
 
 export interface Candidate {

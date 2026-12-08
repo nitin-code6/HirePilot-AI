@@ -14,6 +14,9 @@ const CandidatesPage = lazy(() => import('./pages/CandidatesPage').then((m) => (
 const ResumeScreeningPage = lazy(() => import('./pages/ResumeScreeningPage').then((m) => ({ default: m.ResumeScreeningPage })));
 const ApprovalsPage = lazy(() => import('./pages/ApprovalsPage').then((m) => ({ default: m.ApprovalsPage })));
 const CalendarPage = lazy(() => import('./pages/CalendarPage').then((m) => ({ default: m.CalendarPage })));
+const NewJobPage = lazy(() => import('./pages/NewJobPage').then((m) => ({ default: m.NewJobPage })));
+const JobDetailPage = lazy(() => import('./pages/JobDetailPage').then((m) => ({ default: m.JobDetailPage })));
+const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const AgentActivityPage = lazy(() => import('./pages/AgentActivityPage').then((m) => ({ default: m.AgentActivityPage })));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
 
@@ -47,12 +50,15 @@ export const App: React.FC = () => {
                 <Route index element={<DashboardPage />} />
                 <Route path="assistant" element={<AIAssistantPage />} />
                 <Route path="jobs" element={<JobsPage />} />
-                <Route path="jobs/new" element={<CreateJobPage />} />
+                <Route path="jobs/new" element={<NewJobPage />} />
+                <Route path="jobs/new/manual" element={<CreateJobPage />} />
+                <Route path="jobs/:id" element={<JobDetailPage />} />
                 <Route path="candidates" element={<CandidatesPage />} />
                 <Route path="screening" element={<ResumeScreeningPage />} />
                 <Route path="calendar" element={<CalendarPage />} />
                 <Route path="approvals" element={<ApprovalsPage />} />
                 <Route path="activity" element={<AgentActivityPage />} />
+                <Route path="settings" element={<SettingsPage />} />
                 <Route path="analytics" element={<AnalyticsPage />} />
               </Route>
               <Route path="*" element={<Navigate to="/" replace />} />

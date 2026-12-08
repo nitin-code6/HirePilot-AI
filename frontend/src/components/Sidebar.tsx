@@ -11,6 +11,7 @@ import {
   LineChart,
   LogOut,
   Bot,
+  Building2,
   Compass,
   X
 } from 'lucide-react';
@@ -28,6 +29,7 @@ const navItems = [
   { name: 'Approvals', path: '/approvals', icon: CheckCircle2 },
   { name: 'AI team activity', path: '/activity', icon: Bot },
   { name: 'Insights', path: '/analytics', icon: LineChart },
+  { name: 'Company & team', path: '/settings', icon: Building2 },
 ];
 
 interface SidebarProps {

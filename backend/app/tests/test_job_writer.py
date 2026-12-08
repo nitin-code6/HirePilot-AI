@@ -66,6 +66,7 @@ def test_rules_job_writer_drafts_full_job_from_role_only(db, company):
     assert job.rounds[0].interviewer_name == "Arjun Mehta"        # tech lead runs the technical round
     assert job.rounds[1].interviewer_name == "Rahul Verma"        # HR partner runs the HR round
     assert "Backend Developer" in job.ad_short and len(job.ad_short) <= 500
+    assert "hybrid in Bengaluru" in job.ad_short
     tools = [s.tool_name for s in run.steps if s.kind == "tool"]
     assert tools == ["get_company_profile", "get_salary_band", "list_team", "save_job_draft"]
     assert "publish it when it looks right" in run.summary

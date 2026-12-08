@@ -195,6 +195,8 @@ def policy(view) -> Any:
         stack = {s.lower() for s in profile.get("tech_stack") or []}
         nice = [s for s in spec["nice_to_have"]]
         nice.sort(key=lambda s: s.lower() not in stack)  # prefer skills we actually use
+        where = (profile.get("location_policy") or "Remote").split(" (")[0]
+        where = where[:1].lower() + where[1:]
         rounds = []
         for r in profile.get("default_rounds") or []:
             rounds.append({"name": r["name"], "duration_minutes": r.get("duration_minutes", 45)})
@@ -207,7 +209,7 @@ def policy(view) -> Any:
             "min_experience_years": LEVEL_YEARS[level], "salary_range": band,
             "location": profile.get("location_policy") or "", "ad_short":
                 f"We're hiring a {title} at {profile['name']}! {profile.get('tagline') or ''}. "
-                f"{band}, {(profile.get('location_policy') or 'remote').split(' (')[0].lower()}. Apply now 👇".strip(),
+                f"{band}, {where}. Apply now 👇".strip(),
             "employment_type": "internship" if level == "intern" else "full_time",
             "rounds": rounds,
         }, thought=f"I have what I need. Writing the {title} job now"
