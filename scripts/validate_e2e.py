@@ -12,6 +12,7 @@ from datetime import datetime, timedelta
 sys.path.insert(0, os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "backend")))
 
 from app.database.session import SessionLocal, Base, engine
+from app.database.schema_sync import sync_schema
 from app.models.models import Job, Candidate, Resume, Application, ScreeningReport, ApprovalRequest, Interview, EmailLog
 from app.models.enums import JobStatus, ApplicationStage, ApprovalStatus, ApprovalActionType, InterviewStatus
 from app.services.resume_parser import ResumeParserService
@@ -22,7 +23,7 @@ from app.integrations.providers import EmailService, CalendarService
 
 class TestEndToEndRecruitmentFlow(unittest.TestCase):
     def setUp(self):
-        Base.metadata.create_all(bind=engine)
+        sync_schema(engine, Base.metadata)
         self.db = SessionLocal()
 
     def tearDown(self):

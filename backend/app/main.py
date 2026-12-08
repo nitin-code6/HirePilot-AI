@@ -1,8 +1,12 @@
 from fastapi import FastAPI
+from fastapi.responses import JSONResponse
+from sqlalchemy import text
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import settings
 from app.core.logging import setup_logging
 from app.database.session import engine, Base
+from app.database.schema_sync import sync_schema
+import app.models.models  # noqa: F401  (register all tables on Base.metadata)
 from app.api.v1 import auth, jobs, candidates, resumes, approvals, assistant, interviews, analytics
 
 setup_logging()
@@ -18,7 +22,7 @@ app = FastAPI(
 # CORS Middleware
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
+    allow_origins=settings.cors_origins_list,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -41,8 +45,17 @@ def health_check():
 
 @app.get("/ready", tags=["System"])
 def readiness_check():
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+    except Exception as exc:
+        return JSONResponse(
+            status_code=503,
+            content={"status": "not_ready", "database": "unreachable", "detail": type(exc).__name__},
+        )
     return {"status": "ready", "database": "connected"}
 
 @app.on_event("startup")
 def on_startup():
-    Base.metadata.create_all(bind=engine)
+    # Create missing tables and add columns introduced since the database was created
+    sync_schema(engine, Base.metadata)

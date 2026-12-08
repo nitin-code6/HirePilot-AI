@@ -12,6 +12,8 @@ class Settings(BaseSettings):
     APP_NAME: str = "HirePilot AI"
     BACKEND_URL: str = "http://localhost:8000"
     FRONTEND_URL: str = "http://localhost:5173"
+    # Comma-separated list of browser origins allowed to call the API directly
+    CORS_ORIGINS: str = "http://localhost:5173,http://127.0.0.1:5173"
     
     # Database - default to absolute path to root hirepilot.db so cwd doesn't matter
     DATABASE_URL: str = f"sqlite+aiosqlite:///{DEFAULT_DB_PATH}"
@@ -51,5 +53,12 @@ class Settings(BaseSettings):
         env_file_encoding="utf-8",
         extra="ignore"
     )
+
+    @property
+    def cors_origins_list(self) -> list:
+        origins = [o.strip() for o in self.CORS_ORIGINS.split(",") if o.strip()]
+        if self.FRONTEND_URL and self.FRONTEND_URL not in origins:
+            origins.append(self.FRONTEND_URL)
+        return origins
 
 settings = Settings()
