@@ -18,6 +18,7 @@ const NewJobPage = lazy(() => import('./pages/NewJobPage').then((m) => ({ defaul
 const JobDetailPage = lazy(() => import('./pages/JobDetailPage').then((m) => ({ default: m.JobDetailPage })));
 const SettingsPage = lazy(() => import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })));
 const CareersPage = lazy(() => import('./pages/careers/CareersPage').then((m) => ({ default: m.CareersPage })));
+const FeedbackPage = lazy(() => import('./pages/careers/FeedbackPage').then((m) => ({ default: m.FeedbackPage })));
 const CareerJobPage = lazy(() => import('./pages/careers/CareerJobPage').then((m) => ({ default: m.CareerJobPage })));
 const AgentActivityPage = lazy(() => import('./pages/AgentActivityPage').then((m) => ({ default: m.AgentActivityPage })));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage').then((m) => ({ default: m.AnalyticsPage })));
@@ -44,6 +45,7 @@ export const App: React.FC = () => {
               {/* Public pages for candidates: no login */}
               <Route path="/careers" element={<CareersPage />} />
               <Route path="/careers/:slug" element={<CareerJobPage />} />
+              <Route path="/feedback/:token" element={<FeedbackPage />} />
               <Route
                 path="/"
                 element={

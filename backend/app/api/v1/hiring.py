@@ -131,4 +131,4 @@ def submit_feedback(token: str, body: FeedbackIn, db: Session = Depends(get_db))
     name = interview.application.candidate.first_name if hasattr(interview.application.candidate, "first_name") else \
         iv_service.first_name(interview.application.candidate.full_name)
     save(db, interview, body.decision, body.rating, body.strengths.strip(), body.concerns.strip(), body.notes.strip())
-    return {"ok": True, "message": f"Thank you! We'll take it from here and let {name} know."}
+    return {"ok": True, "message": f"We'll take it from here and let {name} know."}

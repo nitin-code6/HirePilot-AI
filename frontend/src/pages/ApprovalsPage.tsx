@@ -42,6 +42,27 @@ const PayloadPreview: React.FC<{ type: string; payload: Payload }> = ({ type, pa
     );
   }
 
+  if (type === 'schedule_interview' && payload.round) {
+    const others = Array.isArray(payload.other_times) ? (payload.other_times as unknown[]).map(str) : [];
+    return (
+      <div className="rounded-lg border border-stone-200 bg-stone-50 p-4 space-y-3">
+        <div className="flex items-center gap-2 text-xs text-stone-600">
+          <CalendarClock className="w-3.5 h-3.5" /> Interview details
+        </div>
+        <dl className="grid gap-3 sm:grid-cols-3">
+          <Field label="Candidate">{str(payload.candidate_name) || '—'}</Field>
+          <Field label="Round">{str(payload.round)}{payload.minutes ? ` · ${str(payload.minutes)} min` : ''}</Field>
+          <Field label="Interviewer">{str(payload.interviewer) || 'Not chosen yet'}</Field>
+          <Field label="When">{str(payload.when_text) || '—'}</Field>
+          <Field label="Meeting">A video call link is made when you say OK</Field>
+        </dl>
+        {others.length > 0 && (
+          <p className="text-xs text-stone-600">Other free times: {others.join('; ')}. Use "Change it" to pick a different time.</p>
+        )}
+      </div>
+    );
+  }
+
   if (type === 'schedule_interview') {
     const slot = str(payload.slot || payload.scheduled_start);
     return (
@@ -123,11 +144,20 @@ const resultSummary = (log: Payload | undefined): string | null => {
 
 type Editable = Record<string, string | number | boolean>;
 
+/** Friendlier names for the fields people can change before approving. */
+const EDIT_LABELS: Record<string, string> = {
+  slot: 'Interview time (India time)',
+  body: 'Message',
+  review_after_days: 'Check how it is doing after (days)',
+  next_check_days: 'Check again after (days)',
+};
+
 /** The fields of an AI helper's request that a person can safely tweak before approving. */
 const editableArgs = (req: ApprovalRequest): Editable => {
   const args = (req.payload?.tool_args ?? {}) as Record<string, unknown>;
   const out: Editable = {};
   Object.entries(args).forEach(([k, v]) => {
+    if (k.endsWith('_id') || k === 'kind') return; // internal references, not something a person edits
     if (typeof v === 'string' || typeof v === 'number' || typeof v === 'boolean') out[k] = v;
   });
   return out;
@@ -240,13 +270,16 @@ const ApprovalCard: React.FC<{ req: ApprovalRequest; onChanged: () => void }> = 
           <p className="text-sm font-semibold text-stone-800">Make any changes, then approve.</p>
           {Object.entries(edits).map(([k, v]) => (
             <label key={k} className="block">
-              <span className="text-xs font-semibold text-stone-600">{formatLabel(k)}</span>
+              <span className="text-xs font-semibold text-stone-600">{EDIT_LABELS[k] || formatLabel(k)}</span>
               {typeof v === 'boolean' ? (
                 <input type="checkbox" checked={v} onChange={(e) => setEdits({ ...edits, [k]: e.target.checked })}
                   className="ml-2 align-middle" />
               ) : typeof v === 'number' ? (
                 <input type="number" value={v} onChange={(e) => setEdits({ ...edits, [k]: Number(e.target.value) })}
                   className="mt-1 w-full rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-400" />
+              ) : typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(v) ? (
+                <input type="datetime-local" value={v} step={900} onChange={(e) => setEdits({ ...edits, [k]: e.target.value })}
+                  className="mt-1 block w-full max-w-xs rounded-lg border border-stone-300 bg-white px-3 py-2 text-sm focus:outline-none focus:border-brand-400" />
               ) : String(v).length > 80 || String(v).includes('\n') ? (
                 <textarea value={v} rows={Math.min(14, String(v).split('\n').length + 2)}
                   onChange={(e) => setEdits({ ...edits, [k]: e.target.value })}

@@ -114,7 +114,7 @@ def test_full_journey_two_rounds_to_offer(client, db, setup):
 
     sent = client.post(f"/api/v1/public/feedback/{token}",
                        json={"decision": "selected", "rating": 4, "strengths": "Clear thinker"}).json()
-    assert sent["message"].startswith("Thank you!") and "Asha" in sent["message"]
+    assert sent["message"].startswith("We'll take it from here") and "Asha" in sent["message"]
     db.expire_all()
     assert db.get(Interview, interview.id).status == InterviewStatus.COMPLETED
     # Single use

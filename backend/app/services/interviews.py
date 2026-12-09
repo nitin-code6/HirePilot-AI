@@ -225,7 +225,7 @@ def _screening(db: Session, app: Application) -> Optional[ScreeningReport]:
 
 def candidate_brief(db: Session, app: Application) -> dict:
     report = _screening(db, app)
-    original = {r.lower(): r for r in (app.job.requirements or [])}
+    original = {r.lower(): r for r in (app.job.preferred_skills or []) + (app.job.requirements or [])}
     fix = lambda xs: [original.get(str(x).lower(), x) for x in (xs or [])]
     resume = (db.query(Resume).filter(Resume.candidate_id == app.candidate_id)
               .order_by(Resume.created_at.desc()).first())
