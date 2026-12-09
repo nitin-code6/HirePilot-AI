@@ -54,6 +54,50 @@ def _person(db: Session, app: Application) -> dict:
     }
 
 
+@router.get("/home")
+def home(db: Session = Depends(get_db), current_user: User = Depends(Recruiter)):
+    """Everything that needs the recruiter today, in one call, for the Home page."""
+    from datetime import datetime
+    from app.agents.team.advertiser import job_stats, next_check_at
+    from app.models.enums import InterviewStatus, JobStatus
+    from app.models.models import Interview
+
+    now = datetime.utcnow()
+    pending = (db.query(ApprovalRequest).filter(ApprovalRequest.status == ApprovalStatus.PENDING)
+               .order_by(ApprovalRequest.created_at.desc()).all())
+    new_apps = (db.query(Application).filter(Application.seen_at.is_(None))
+                .order_by(Application.created_at.desc()).all())
+    upcoming = (db.query(Interview).filter(Interview.status == InterviewStatus.SCHEDULED,
+                                           Interview.scheduled_end >= now)
+                .order_by(Interview.scheduled_start).limit(5).all())
+    overdue = (db.query(Interview).filter(Interview.status == InterviewStatus.SCHEDULED,
+                                          Interview.scheduled_end < now).all())
+    live = db.query(Job).filter(Job.status == JobStatus.PUBLISHED).order_by(Job.published_at.desc()).all()
+
+    def interview_row(iv):
+        return {"id": iv.id, "name": iv.application.candidate.full_name, "job_id": iv.application.job_id,
+                "job_title": iv.application.job.title, "round": iv.round.name if iv.round else "Interview",
+                "start": iv.scheduled_start.isoformat(), "when": iv_service.when_text(iv.scheduled_start, short=True),
+                "interviewer": iv.interviewer.full_name if iv.interviewer else None, "meeting_link": iv.meeting_link}
+
+    jobs = []
+    for job in live[:6]:
+        s = job_stats(db, job)
+        due = next_check_at(job)
+        jobs.append({"id": job.id, "title": job.title, "applicants": s["applicants"], "good_matches": s["good_matches"],
+                     "interview_target": s["interview_target"], "next_check_on": due.date().isoformat() if due else None})
+    return {
+        "approvals": {"count": len(pending), "top": [{"id": a.id, "title": a.title} for a in pending[:3]]},
+        "new_applicants": {"count": len(new_apps), "top": [
+            {"id": a.id, "name": a.candidate.full_name, "job_id": a.job_id, "job_title": a.job.title,
+             "score": round(a.match_score) if a.match_score is not None else None,
+             "applied_at": a.created_at.isoformat()} for a in new_apps[:4]]},
+        "upcoming_interviews": [interview_row(iv) for iv in upcoming],
+        "feedback_waiting": [interview_row(iv) for iv in overdue[:4]],
+        "live_jobs": {"count": len(live), "top": jobs},
+    }
+
+
 @router.get("/jobs/{job_id}/applicants")
 def list_applicants(job_id: str, db: Session = Depends(get_db), current_user: User = Depends(Recruiter)):
     job = db.get(Job, job_id)
@@ -61,7 +105,10 @@ def list_applicants(job_id: str, db: Session = Depends(get_db), current_user: Us
         raise HTTPException(status_code=404, detail="Job not found")
     apps = sorted(job.applications, key=lambda a: (-(a.match_score or 0), a.created_at))
     people = [_person(db, a) for a in apps]
-    db.commit()  # job_rounds() may have added default rounds to an older job
+    from datetime import datetime
+    for a in apps:  # the recruiter has now seen them; the "New" badge shows this one last time
+        a.seen_at = a.seen_at or datetime.utcnow()
+    db.commit()  # also keeps default rounds job_rounds() may have added to an older job
     return {"job_id": job.id, "rounds": [r.name for r in iv_service.job_rounds(db, job)], "people": people}
 
 

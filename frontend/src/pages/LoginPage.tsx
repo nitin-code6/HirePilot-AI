@@ -4,11 +4,8 @@ import { Lock, Mail, ArrowRight, AlertCircle, Compass, HeartHandshake, Clock3, S
 import { useAuth } from '../contexts/AuthContext';
 import { getErrorMessage } from '../utils/formatters';
 
-const DEMO_ACCOUNTS = [
-  { label: 'Admin', email: 'admin@hirepilot.ai', password: 'admin123' },
-  { label: 'HR Manager', email: 'hr@hirepilot.ai', password: 'hr123' },
-  { label: 'Recruiter', email: 'recruiter@hirepilot.ai', password: 'recruiter123' },
-];
+/** The one demo account: a recruiter, who can do everything in HirePilot. */
+const DEMO = { email: 'recruiter@hirepilot.ai', password: 'recruiter123' };
 
 const PERKS = [
   { icon: Clock3, text: 'Spend less time on admin and more time talking to people.' },
@@ -20,25 +17,29 @@ const inputClass =
   'w-full bg-white border border-stone-300 rounded-xl pl-10 pr-4 py-2.5 text-sm text-stone-900 placeholder-stone-400 focus:outline-none focus:border-brand-500 focus:ring-4 focus:ring-brand-500/15 transition';
 
 export const LoginPage: React.FC = () => {
-  const [email, setEmail] = useState('admin@hirepilot.ai');
-  const [password, setPassword] = useState('admin123');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const { login } = useAuth();
   const navigate = useNavigate();
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const signIn = async (who: string, secret: string) => {
     setError('');
     setLoading(true);
     try {
-      await login(email, password);
+      await login(who, secret);
       navigate('/');
     } catch (err) {
       setError(getErrorMessage(err, "That email and password didn't match. Please try again."));
     } finally {
       setLoading(false);
     }
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    signIn(email, password);
   };
 
   return (
@@ -123,27 +124,14 @@ export const LoginPage: React.FC = () => {
             </button>
           </form>
 
-          <div className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-white p-4">
-            <p className="text-xs font-semibold text-stone-500">Just exploring? Try a demo account:</p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              {DEMO_ACCOUNTS.map((acct) => {
-                const active = email === acct.email;
-                return (
-                  <button
-                    key={acct.email}
-                    type="button"
-                    onClick={() => { setEmail(acct.email); setPassword(acct.password); }}
-                    className={`px-3 py-1.5 text-xs font-semibold rounded-lg border transition-colors ${
-                      active
-                        ? 'bg-brand-50 text-brand-800 border-brand-300'
-                        : 'bg-white text-stone-700 border-stone-200 hover:border-stone-300 hover:bg-stone-50'
-                    }`}
-                  >
-                    {acct.label}
-                  </button>
-                );
-              })}
-            </div>
+          <div className="mt-8 rounded-2xl border border-dashed border-stone-300 bg-white p-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-sm text-stone-600">
+              <span className="font-semibold text-stone-900">Just exploring?</span> Look around with sample jobs and candidates.
+            </p>
+            <button type="button" disabled={loading} onClick={() => signIn(DEMO.email, DEMO.password)}
+              className="shrink-0 rounded-xl border border-brand-300 bg-brand-50 px-4 py-2 text-sm font-semibold text-brand-800 hover:bg-brand-100 disabled:opacity-60">
+              Try the demo
+            </button>
           </div>
         </div>
       </section>

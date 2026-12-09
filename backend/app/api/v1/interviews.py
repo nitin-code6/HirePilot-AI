@@ -79,7 +79,7 @@ def update_interview(
 def delete_interview(
     interview_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER]))
+    current_user: User = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.RECRUITER]))
 ):
     interview = db.query(Interview).filter(Interview.id == interview_id).first()
     if not interview:

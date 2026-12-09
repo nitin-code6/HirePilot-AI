@@ -135,7 +135,7 @@ def update_job(
 def delete_job(
     job_id: str,
     db: Session = Depends(get_db),
-    current_user: User = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER]))
+    current_user: User = Depends(RequireRole([UserRole.ADMIN, UserRole.HR_MANAGER, UserRole.RECRUITER]))
 ):
     job = db.query(Job).filter(Job.id == job_id).first()
     if not job:

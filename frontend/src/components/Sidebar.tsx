@@ -1,5 +1,6 @@
-import React from 'react';
-import { NavLink } from 'react-router-dom';
+import React, { useEffect, useState } from 'react';
+import { NavLink, useLocation } from 'react-router-dom';
+import api from '../services/api';
 import {
   Home,
   MessageCircleHeart,
@@ -16,29 +17,76 @@ import {
   X
 } from 'lucide-react';
 import { useAuth } from '../contexts/AuthContext';
-import { formatLabel } from '../utils/formatters';
 import { Avatar } from './Avatar';
 
-const navItems = [
+type NavItem = { name: string; path: string; icon: React.ElementType; badge?: string };
+
+const mainItems: NavItem[] = [
   { name: 'Home', path: '/', icon: Home },
-  { name: 'Ask HirePilot', path: '/assistant', icon: MessageCircleHeart, badge: 'AI' },
   { name: 'Jobs', path: '/jobs', icon: Briefcase },
-  { name: 'Candidates', path: '/candidates', icon: Users },
-  { name: 'Screen a resume', path: '/screening', icon: FileSearch },
-  { name: 'Interviews', path: '/calendar', icon: CalendarDays },
   { name: 'Approvals', path: '/approvals', icon: CheckCircle2 },
+  { name: 'Interviews', path: '/calendar', icon: CalendarDays },
   { name: 'AI team activity', path: '/activity', icon: Bot },
+  { name: 'Ask HirePilot', path: '/assistant', icon: MessageCircleHeart, badge: 'AI' },
+];
+
+const moreItems: NavItem[] = [
+  { name: 'All candidates', path: '/candidates', icon: Users },
+  { name: 'Screen a resume', path: '/screening', icon: FileSearch },
   { name: 'Insights', path: '/analytics', icon: LineChart },
   { name: 'Company & team', path: '/settings', icon: Building2 },
 ];
+
+/** How many approvals are waiting, refreshed whenever the page changes. */
+const usePendingCount = (): number => {
+  const location = useLocation();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    let alive = true;
+    api.get<{ status: string }[]>('/approvals')
+      .then((r) => { if (alive) setCount(r.data.filter((a) => a.status === 'pending').length); })
+      .catch(() => undefined);
+    return () => { alive = false; };
+  }, [location.pathname]);
+  return count;
+};
 
 interface SidebarProps {
   open: boolean;
   onClose: () => void;
 }
 
+const NavItemLink: React.FC<{ item: NavItem; onClose: () => void; count?: number }> = ({ item, onClose, count = 0 }) => (
+  <NavLink
+    to={item.path}
+    end={item.path === '/'}
+    onClick={onClose}
+    className={({ isActive }) =>
+      `group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
+        isActive ? 'bg-white text-brand-900 shadow-sm' : 'text-brand-100/90 hover:text-white hover:bg-white/10'
+      }`
+    }
+  >
+    {({ isActive }) => (
+      <>
+        <span className="flex items-center gap-3">
+          <item.icon className={`w-[18px] h-[18px] ${isActive ? 'text-brand-600' : 'text-brand-300 group-hover:text-white'}`} />
+          {item.name}
+        </span>
+        {count > 0 ? (
+          <span className="min-w-[1.5rem] text-center text-[11px] font-bold px-1.5 py-0.5 rounded-full bg-accent-400 text-white"
+            aria-label={`${count} waiting`}>{count}</span>
+        ) : item.badge ? (
+          <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-accent-400 text-white">{item.badge}</span>
+        ) : null}
+      </>
+    )}
+  </NavLink>
+);
+
 export const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
   const { user, logout } = useAuth();
+  const pending = usePendingCount();
 
   return (
     <aside
@@ -65,35 +113,12 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
         </div>
 
         <nav className="px-3 py-4 space-y-0.5">
-          {navItems.map((item) => (
-            <NavLink
-              key={item.path}
-              to={item.path}
-              end={item.path === '/'}
-              onClick={onClose}
-              className={({ isActive }) =>
-                `group flex items-center justify-between px-3 py-2.5 rounded-xl text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-white text-brand-900 shadow-sm'
-                    : 'text-brand-100/90 hover:text-white hover:bg-white/10'
-                }`
-              }
-            >
-              {({ isActive }) => (
-                <>
-                  <span className="flex items-center gap-3">
-                    <item.icon className={`w-[18px] h-[18px] ${isActive ? 'text-brand-600' : 'text-brand-300 group-hover:text-white'}`} />
-                    {item.name}
-                  </span>
-                  {item.badge && (
-                    <span className="text-[10px] font-bold px-1.5 py-0.5 rounded-md bg-accent-400 text-white">
-                      {item.badge}
-                    </span>
-                  )}
-                </>
-              )}
-            </NavLink>
+          {mainItems.map((item) => (
+            <NavItemLink key={item.path} item={item} onClose={onClose}
+              count={item.path === '/approvals' ? pending : 0} />
           ))}
+          <p className="px-3 pt-5 pb-1.5 text-[11px] font-semibold uppercase tracking-wider text-brand-300/80">More</p>
+          {moreItems.map((item) => <NavItemLink key={item.path} item={item} onClose={onClose} />)}
         </nav>
       </div>
 
@@ -103,7 +128,7 @@ export const Sidebar: React.FC<SidebarProps> = ({ open, onClose }) => {
           <Avatar name={user?.full_name} size="sm" />
           <div className="min-w-0">
             <p className="text-sm font-semibold text-white truncate">{user?.full_name || 'Recruiter'}</p>
-            <p className="text-xs text-brand-300">{formatLabel(user?.role) || 'Recruiter'}</p>
+            <p className="text-xs text-brand-300">Recruiter</p>
           </div>
         </div>
         <button

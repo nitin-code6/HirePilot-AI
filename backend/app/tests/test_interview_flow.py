@@ -214,3 +214,17 @@ def test_late_feedback_reminder_once(client, db, setup):
     mail = db.query(EmailLog).filter_by(kind="feedback_reminder").one()
     assert mail.recipient_email == "arjun.mehta@lumoralabs.example" and "/feedback/" in mail.html_body
     assert run_due_checks(db)["other"] == []  # only once
+
+
+def test_home_shows_what_needs_you(client, db, setup):
+    app = _applicant(client, db)
+    home = client.get("/api/v1/home").json()
+    assert home["new_applicants"]["count"] == 1 and home["new_applicants"]["top"][0]["name"] == "Asha Rao"
+    assert home["live_jobs"]["top"][0]["applicants"] == 1 and home["approvals"]["count"] == 0
+    # Opening the job's list marks people as seen; the badge shows that one time
+    assert client.get(f"/api/v1/jobs/{app.job_id}/applicants").json()["people"][0]["is_new"] is True
+    assert client.get(f"/api/v1/jobs/{app.job_id}/applicants").json()["people"][0]["is_new"] is False
+    assert client.get("/api/v1/home").json()["new_applicants"]["count"] == 0
+    _invite_and_approve(client, db, app)
+    home = client.get("/api/v1/home").json()
+    assert home["upcoming_interviews"][0]["round"] == "Technical" and home["feedback_waiting"] == []
